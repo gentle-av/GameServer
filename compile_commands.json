@@ -1,8 +1,8 @@
 [
 {
   "directory": "/home/avr/code/projects/cpp/build/GameServer",
-  "command": "/usr/bin/c++ -DGameController_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer -I/home/avr/code/projects/cpp/source/GameServer/include  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIC -o CMakeFiles/GameController.dir/src/controllers/GameController.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/controllers/GameController.cpp",
-  "file": "/home/avr/code/projects/cpp/source/GameServer/src/controllers/GameController.cpp",
-  "output": "CMakeFiles/GameController.dir/src/controllers/GameController.cpp.o"
+  "command": "/usr/bin/c++  -isystem /home/avr/.local/include  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIE -o CMakeFiles/GameServer.dir/main.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/main.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/main.cpp",
+  "output": "CMakeFiles/GameServer.dir/main.cpp.o"
 }
 ]

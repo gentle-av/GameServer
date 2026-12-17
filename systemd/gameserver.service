@@ -1,0 +1,18 @@
+[Unit]
+Description=Game Server
+After=network.target
+
+[Service]
+Type=simple
+Environment="LD_LIBRARY_PATH=/home/avr/.local/lib"
+ExecStart=/bin/bash -c 'source ~/.profile; ~/.local/bin/GameServer'
+WorkingDirectory=/home/avr/.local/bin
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=gameserver
+
+[Install]
+WantedBy=default.target
+

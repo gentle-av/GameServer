@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.12)
-project(GameServer VERSION 1.0.0)
+project(GameServer VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,40 +15,11 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
-find_package(HtmlServer REQUIRED)
-find_package(PkgConfig REQUIRED)
-
-pkg_check_modules(JSONCPP REQUIRED jsoncpp)
-
-include_directories(
-    ${CMAKE_CURRENT_SOURCE_DIR}
-    ${JSONCPP_INCLUDE_DIRS}
-    ${HtmlServer_INCLUDE_DIRS}
-    include/
-)
-
-set(commonLibs
-    ${JSONCPP_LIBRARIES}
-    AppCore
-    AuthCore
-    FileServerCore
-    JsonCore
-    Core
-    asound
-    pthread
-    dl
-)
-
-add_library(GameController SHARED ./src/controllers/GameController.cpp)
-target_link_libraries(GameController ${commonLibs})
+find_package(SimpleHtmlServer REQUIRED)
 
 add_executable(GameServer ./main.cpp)
-target_link_libraries(GameServer PRIVATE GameController ${commonLibs})
+target_link_libraries(GameServer PRIVATE SimpleHtmlServer::SimpleHtmlServer)
 
 install(TARGETS GameServer RUNTIME DESTINATION bin/)
-install(TARGETS GameController LIBRARY DESTINATION lib/game-server/)
+install(FILES systemd/gameserver.service DESTINATION "$ENV{HOME}/.config/systemd/user/")
 
-install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/
-    DESTINATION include/game-server
-    FILES_MATCHING PATTERN "*.h"
-)
