@@ -63,7 +63,8 @@ void StatsDatabase::seedGames() {
       {"snake", "Змейка"},
       {"tetris", "Тетрис"},
       {"dungeon", "Подземелье"},
-      {"arrows", "Стрелки"}};
+      {"arrows", "Стрелки"},
+      {"chess", "Шахматы"}};
   for (const auto &[id, title] : games) {
     SqliteStatement stmt(
         db_, "INSERT OR IGNORE INTO games (id, title) VALUES (?, ?);");
