@@ -53,7 +53,8 @@ StatsController::handleGetAllStats(const StringHttpRequest &req) {
   try {
     int64_t userId = std::stoll(req.getParam("auth_user_id", "0"));
     nlohmann::json leaderboards = nlohmann::json::object();
-    for (const auto &gameId : {"snake", "tetris", "dungeon", "arrows"}) {
+    for (const auto &gameId :
+         {"snake", "tetris", "dungeon", "arrows", "chess"}) {
       leaderboards[gameId] = statsDb_->getLeaderboard(gameId, 10);
     }
     nlohmann::json payload = {
