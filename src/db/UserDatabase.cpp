@@ -36,7 +36,6 @@ bool UserDatabase::initSchema() {
   const char *sql = "CREATE TABLE IF NOT EXISTS users ("
                     "id INTEGER PRIMARY KEY AUTOINCREMENT, "
                     "username TEXT UNIQUE NOT NULL, "
-                    "email TEXT, "
                     "password_hash TEXT NOT NULL, "
                     "salt TEXT NOT NULL, "
                     "created_at DATETIME DEFAULT CURRENT_TIMESTAMP"
@@ -95,10 +94,6 @@ RegisterResult UserDatabase::registerUser(const RegisterRequest &request) {
   if (request.username.empty() || request.password.empty()) {
     return RegisterResult::createFailure("Username and password required");
   }
-  if (request.password.length() < 4) {
-    return RegisterResult::createFailure(
-        "Password must be at least 4 characters");
-  }
   std::lock_guard<std::mutex> lock(mutex_);
   if (!db_) {
     return RegisterResult::createFailure("Database unavailable");
@@ -114,16 +109,15 @@ RegisterResult UserDatabase::registerUser(const RegisterRequest &request) {
   }
   std::string salt = generateSalt();
   std::string passwordHash = hashPassword(request.password, salt);
-  SqliteStatement insertStmt(db_, "INSERT INTO users (username, email, "
-                                  "password_hash, salt) VALUES (?, ?, ?, ?);");
+  SqliteStatement insertStmt(db_, "INSERT INTO users (username, "
+                                  "password_hash, salt) VALUES (?, ?, ?);");
   if (!insertStmt.isValid()) {
     return RegisterResult::createFailure(
         "Failed to prepare registration query");
   }
   insertStmt.bind(1, request.username);
-  insertStmt.bind(2, request.email);
-  insertStmt.bind(3, passwordHash);
-  insertStmt.bind(4, salt);
+  insertStmt.bind(2, passwordHash);
+  insertStmt.bind(3, salt);
   if (insertStmt.stepResult() != SQLITE_DONE) {
     return RegisterResult::createFailure("Failed to save user");
   }
@@ -131,9 +125,6 @@ RegisterResult UserDatabase::registerUser(const RegisterRequest &request) {
   RegisterResult result = RegisterResult::createSuccess(
       std::to_string(newUserId), "Registration successful");
   result.userData["username"] = request.username;
-  if (!request.email.empty()) {
-    result.userData["email"] = request.email;
-  }
   return result;
 }
 

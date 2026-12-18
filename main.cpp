@@ -46,6 +46,24 @@ int main() {
         [userDb](const RegisterRequest &request) -> RegisterResult {
           return userDb->registerUser(request);
         });
+    app->useMiddleware([](StringHttpRequest &req,
+                          StringHttpResponse &resp) -> bool {
+      std::string path = req.getPath();
+      if (path.rfind("/api/", 0) == 0 && path.rfind("/api/auth/", 0) != 0) {
+        std::string token = app->auth().extractToken(req);
+        std::string userId;
+        std::string username;
+        if (token.empty() ||
+            !app->auth().validateSession(token, userId, username)) {
+          resp.setStatus(401);
+          resp.setJsonContent(R"({"success":false,"error":"Unauthorized"})");
+          return false;
+        }
+        req.setParam("auth_user_id", userId);
+        req.setParam("auth_username", username);
+      }
+      return true;
+    });
     if (!app->start()) {
       std::cerr << "Failed to start Game Server on port " << port << '\n';
       return 1;
