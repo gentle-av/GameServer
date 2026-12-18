@@ -17,6 +17,7 @@ public:
                    int64_t level, int64_t lines);
   nlohmann::json getUserGameStats(int64_t userId, const std::string &gameId);
   nlohmann::json getAllUserStats(int64_t userId);
+  nlohmann::json getUserHistory(int64_t userId, int limit = 25);
   nlohmann::json getLeaderboard(const std::string &gameId, int limit = 10);
 
 private:

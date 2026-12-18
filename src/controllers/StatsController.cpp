@@ -56,10 +56,12 @@ StatsController::handleGetAllStats(const StringHttpRequest &req) {
     for (const auto &gameId : {"snake", "tetris", "dungeon"}) {
       leaderboards[gameId] = statsDb_->getLeaderboard(gameId, 10);
     }
-    nlohmann::json payload = {{"success", true},
-                              {"data",
-                               {{"games", statsDb_->getAllUserStats(userId)},
-                                {"leaderboards", leaderboards}}}};
+    nlohmann::json payload = {
+        {"success", true},
+        {"data",
+         {{"games", statsDb_->getAllUserStats(userId)},
+          {"leaderboards", leaderboards},
+          {"history", statsDb_->getUserHistory(userId, 25)}}}};
     resp.setStatus(200);
     resp.setJsonContent(payload.dump());
     return resp;

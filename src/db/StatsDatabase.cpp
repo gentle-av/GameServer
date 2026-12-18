@@ -163,6 +163,37 @@ nlohmann::json StatsDatabase::getAllUserStats(int64_t userId) {
   return list;
 }
 
+nlohmann::json StatsDatabase::getUserHistory(int64_t userId, int limit) {
+  nlohmann::json list = nlohmann::json::array();
+  std::lock_guard<std::mutex> lock(mutex_);
+  if (!db_) {
+    return list;
+  }
+  SqliteStatement stmt(
+      db_, "SELECT s.id, s.game_id, g.title, s.score, s.level, s.lines, "
+           "datetime(s.played_at, 'localtime') "
+           "FROM game_stats s "
+           "JOIN games g ON g.id = s.game_id "
+           "WHERE s.user_id = ? "
+           "ORDER BY s.id DESC "
+           "LIMIT ?;");
+  if (!stmt.isValid()) {
+    return list;
+  }
+  stmt.bind(1, userId);
+  stmt.bind(2, static_cast<int64_t>(limit));
+  while (stmt.step()) {
+    list.push_back({{"id", stmt.getInt64(0)},
+                    {"game_id", stmt.getText(1)},
+                    {"title", stmt.getText(2)},
+                    {"score", stmt.getInt64(3)},
+                    {"level", stmt.getInt64(4)},
+                    {"lines", stmt.getInt64(5)},
+                    {"played_at", stmt.getText(6)}});
+  }
+  return list;
+}
+
 nlohmann::json StatsDatabase::getLeaderboard(const std::string &gameId,
                                              int limit) {
   nlohmann::json list = nlohmann::json::array();
