@@ -1,4 +1,6 @@
+#include "chess/ChessEngine.h"
 #include "controllers/AuthController.h"
+#include "controllers/ChessController.h"
 #include "controllers/StatsController.h"
 #include "db/StatsDatabase.h"
 #include "db/UserDatabase.h"
@@ -40,6 +42,7 @@ int main() {
       std::cerr << "Failed to open stats database at " << dbPath << '\n';
       return 1;
     }
+    auto chessEngine = std::make_shared<ChessEngine>();
     app = std::make_unique<App>();
     app->setPort(port)
         .setDocumentRoot(staticDir)
@@ -49,6 +52,8 @@ int main() {
     authController.registerRoutes(*app);
     StatsController statsController(statsDb);
     statsController.registerRoutes(*app);
+    ChessController chessController(chessEngine);
+    chessController.registerRoutes(*app);
     if (!app->start()) {
       std::cerr << "Failed to start Game Server on port " << port << '\n';
       return 1;

@@ -49,9 +49,18 @@ target_link_libraries(GameServerDb PUBLIC
     ${OPENSSL3_CRYPTO}
 )
 
+add_library(GameServerChess SHARED
+    ./src/chess/ChessEngine.cpp
+)
+
+target_include_directories(GameServerChess PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
 add_library(GameServerControllers SHARED
     ./src/controllers/AuthController.cpp
     ./src/controllers/StatsController.cpp
+    ./src/controllers/ChessController.cpp
 )
 
 target_include_directories(GameServerControllers PUBLIC
@@ -62,6 +71,7 @@ target_include_directories(GameServerControllers PUBLIC
 
 target_link_libraries(GameServerControllers PUBLIC
     GameServerDb
+    GameServerChess
     ${HTML_SERVER_LIBS}
 )
 
@@ -70,10 +80,11 @@ add_executable(GameServer ./main.cpp)
 target_link_libraries(GameServer PRIVATE
     GameServerControllers
     GameServerDb
+    GameServerChess
     ${HTML_SERVER_LIBS}
 )
 
-install(TARGETS GameServerDb GameServerControllers LIBRARY DESTINATION lib/gameserver)
+install(TARGETS GameServerDb GameServerChess GameServerControllers LIBRARY DESTINATION lib/gameserver)
 install(TARGETS GameServer RUNTIME DESTINATION bin/)
 install(FILES systemd/gameserver.service DESTINATION "$ENV{HOME}/.config/systemd/user/")
 
