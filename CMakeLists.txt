@@ -8,6 +8,8 @@ set(CMAKE_BUILD_TYPE Release)
 set(CMAKE_CXX_FLAGS_RELEASE "-O2 -DNDEBUG")
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_INSTALL_PREFIX "$ENV{HOME}/.local" CACHE PATH "Install path" FORCE)
+set(CMAKE_INSTALL_RPATH "$ENV{HOME}/.local/lib;$ENV{HOME}/.local/lib/html-server")
+set(CMAKE_BUILD_WITH_INSTALL_RPATH ON)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=address -fno-omit-frame-pointer")
 set(CMAKE_LINKER_FLAGS "${CMAKE_LINKER_FLAGS} -fsanitize=address")
 
@@ -17,14 +19,18 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
 find_package(HtmlServer REQUIRED)
 find_package(SQLite3 REQUIRED)
-find_package(OpenSSL REQUIRED)
-
-include_directories(include)
+find_library(OPENSSL3_CRYPTO NAMES libcrypto.so.3 REQUIRED)
 
 add_executable(GameServer
     ./main.cpp
     ./src/db/SqliteStatement.cpp
     ./src/db/UserDatabase.cpp
+)
+
+target_include_directories(GameServer PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    $ENV{HOME}/.local/include
+    $ENV{HOME}/.local/include/html-server
 )
 
 target_link_libraries(GameServer PRIVATE
@@ -35,8 +41,8 @@ target_link_libraries(GameServer PRIVATE
     HtmlServer::FileServerCore
     HtmlServer::JsonCore
     HtmlServer::Core
-    SQLite::SQLite3
-    OpenSSL::Crypto
+    SQLite3::SQLite3
+    ${OPENSSL3_CRYPTO}
 )
 
 install(TARGETS GameServer RUNTIME DESTINATION bin/)

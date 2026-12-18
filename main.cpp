@@ -1,6 +1,8 @@
+#include "db/UserDatabase.h"
 #include <atomic>
 #include <chrono>
 #include <csignal>
+#include <cstdlib>
 #include <html-server/app/App.h>
 #include <iostream>
 #include <memory>
@@ -22,25 +24,27 @@ int main() {
   try {
     int port = 9094;
     std::string staticDir = "/home/avr/.local/html/Games";
+    const char *homeEnv = std::getenv("HOME");
+    std::string dbPath = std::string(homeEnv ? homeEnv : "/home/avr") +
+                         "/.local/share/gameserver/users.db";
+    auto userDb = std::make_shared<UserDatabase>(dbPath);
+    if (!userDb->isOpen()) {
+      std::cerr << "Failed to open user database at " << dbPath << '\n';
+      return 1;
+    }
     app = std::make_unique<App>();
     app->setPort(port)
         .setDocumentRoot(staticDir)
         .setStaticDirectory(staticDir)
         .setIndexFile("index.html");
-    app->auth().setAuthHandler([](const std::string &username,
-                                  const std::string &password) -> AuthResult {
-      if (username == "admin" && password == "admin") {
-        return AuthResult::createSuccess("1", username);
-      }
-      return AuthResult::createFailure("Invalid username or password");
-    });
+    app->auth().setAuthHandler(
+        [userDb](const std::string &username,
+                 const std::string &password) -> AuthResult {
+          return userDb->authenticateUser(username, password);
+        });
     app->auth().setRegisterHandler(
-        [](const RegisterRequest &req) -> RegisterResult {
-          if (req.username.empty() || req.password.empty()) {
-            return RegisterResult::createFailure(
-                "Username and password required");
-          }
-          return RegisterResult::createSuccess("2", "User registered");
+        [userDb](const RegisterRequest &request) -> RegisterResult {
+          return userDb->registerUser(request);
         });
     if (!app->start()) {
       std::cerr << "Failed to start Game Server on port " << port << '\n';
