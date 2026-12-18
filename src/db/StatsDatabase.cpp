@@ -60,7 +60,10 @@ bool StatsDatabase::initSchema() {
 
 void StatsDatabase::seedGames() {
   const std::vector<std::pair<std::string, std::string>> games = {
-      {"snake", "Змейка"}, {"tetris", "Тетрис"}, {"dungeon", "Подземелье"}};
+      {"snake", "Змейка"},
+      {"tetris", "Тетрис"},
+      {"dungeon", "Подземелье"},
+      {"arrows", "Стрелки"}};
   for (const auto &[id, title] : games) {
     SqliteStatement stmt(
         db_, "INSERT OR IGNORE INTO games (id, title) VALUES (?, ?);");
