@@ -8,7 +8,7 @@ set(CMAKE_BUILD_TYPE Release)
 set(CMAKE_CXX_FLAGS_RELEASE "-O2 -DNDEBUG")
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_INSTALL_PREFIX "$ENV{HOME}/.local" CACHE PATH "Install path" FORCE)
-set(CMAKE_INSTALL_RPATH "$ENV{HOME}/.local/lib;$ENV{HOME}/.local/lib/html-server")
+set(CMAKE_INSTALL_RPATH "$ENV{HOME}/.local/lib;$ENV{HOME}/.local/lib/html-server;$ENV{HOME}/.local/lib/gameserver")
 set(CMAKE_BUILD_WITH_INSTALL_RPATH ON)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=address -fno-omit-frame-pointer")
 set(CMAKE_LINKER_FLAGS "${CMAKE_LINKER_FLAGS} -fsanitize=address")
@@ -21,19 +21,7 @@ find_package(HtmlServer REQUIRED)
 find_package(SQLite3 REQUIRED)
 find_library(OPENSSL3_CRYPTO NAMES libcrypto.so.3 REQUIRED)
 
-add_executable(GameServer
-    ./main.cpp
-    ./src/db/SqliteStatement.cpp
-    ./src/db/UserDatabase.cpp
-)
-
-target_include_directories(GameServer PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-    $ENV{HOME}/.local/include
-    $ENV{HOME}/.local/include/html-server
-)
-
-target_link_libraries(GameServer PRIVATE
+set(HTML_SERVER_LIBS
     HtmlServer::AppCore
     HtmlServer::WebServerCore
     HtmlServer::AuthCore
@@ -41,10 +29,51 @@ target_link_libraries(GameServer PRIVATE
     HtmlServer::FileServerCore
     HtmlServer::JsonCore
     HtmlServer::Core
+)
+
+add_library(GameServerDb SHARED
+    ./src/db/SqliteStatement.cpp
+    ./src/db/UserDatabase.cpp
+    ./src/db/StatsDatabase.cpp
+)
+
+target_include_directories(GameServerDb PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    $ENV{HOME}/.local/include
+    $ENV{HOME}/.local/include/html-server
+)
+
+target_link_libraries(GameServerDb PUBLIC
+    ${HTML_SERVER_LIBS}
     SQLite3::SQLite3
     ${OPENSSL3_CRYPTO}
 )
 
+add_library(GameServerControllers SHARED
+    ./src/controllers/AuthController.cpp
+    ./src/controllers/StatsController.cpp
+)
+
+target_include_directories(GameServerControllers PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    $ENV{HOME}/.local/include
+    $ENV{HOME}/.local/include/html-server
+)
+
+target_link_libraries(GameServerControllers PUBLIC
+    GameServerDb
+    ${HTML_SERVER_LIBS}
+)
+
+add_executable(GameServer ./main.cpp)
+
+target_link_libraries(GameServer PRIVATE
+    GameServerControllers
+    GameServerDb
+    ${HTML_SERVER_LIBS}
+)
+
+install(TARGETS GameServerDb GameServerControllers LIBRARY DESTINATION lib/gameserver)
 install(TARGETS GameServer RUNTIME DESTINATION bin/)
 install(FILES systemd/gameserver.service DESTINATION "$ENV{HOME}/.config/systemd/user/")
 

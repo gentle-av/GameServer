@@ -1,3 +1,6 @@
+#include "controllers/AuthController.h"
+#include "controllers/StatsController.h"
+#include "db/StatsDatabase.h"
 #include "db/UserDatabase.h"
 #include <atomic>
 #include <chrono>
@@ -32,38 +35,20 @@ int main() {
       std::cerr << "Failed to open user database at " << dbPath << '\n';
       return 1;
     }
+    auto statsDb = std::make_shared<StatsDatabase>(dbPath);
+    if (!statsDb->isOpen()) {
+      std::cerr << "Failed to open stats database at " << dbPath << '\n';
+      return 1;
+    }
     app = std::make_unique<App>();
     app->setPort(port)
         .setDocumentRoot(staticDir)
         .setStaticDirectory(staticDir)
         .setIndexFile("index.html");
-    app->auth().setAuthHandler(
-        [userDb](const std::string &username,
-                 const std::string &password) -> AuthResult {
-          return userDb->authenticateUser(username, password);
-        });
-    app->auth().setRegisterHandler(
-        [userDb](const RegisterRequest &request) -> RegisterResult {
-          return userDb->registerUser(request);
-        });
-    app->useMiddleware([](StringHttpRequest &req,
-                          StringHttpResponse &resp) -> bool {
-      std::string path = req.getPath();
-      if (path.rfind("/api/", 0) == 0 && path.rfind("/api/auth/", 0) != 0) {
-        std::string token = app->auth().extractToken(req);
-        std::string userId;
-        std::string username;
-        if (token.empty() ||
-            !app->auth().validateSession(token, userId, username)) {
-          resp.setStatus(401);
-          resp.setJsonContent(R"({"success":false,"error":"Unauthorized"})");
-          return false;
-        }
-        req.setParam("auth_user_id", userId);
-        req.setParam("auth_username", username);
-      }
-      return true;
-    });
+    AuthController authController(userDb);
+    authController.registerRoutes(*app);
+    StatsController statsController(statsDb);
+    statsController.registerRoutes(*app);
     if (!app->start()) {
       std::cerr << "Failed to start Game Server on port " << port << '\n';
       return 1;
