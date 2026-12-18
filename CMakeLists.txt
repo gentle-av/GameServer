@@ -15,10 +15,29 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
-find_package(SimpleHtmlServer REQUIRED)
+find_package(HtmlServer REQUIRED)
+find_package(SQLite3 REQUIRED)
+find_package(OpenSSL REQUIRED)
 
-add_executable(GameServer ./main.cpp)
-target_link_libraries(GameServer PRIVATE SimpleHtmlServer::SimpleHtmlServer)
+include_directories(include)
+
+add_executable(GameServer
+    ./main.cpp
+    ./src/db/SqliteStatement.cpp
+    ./src/db/UserDatabase.cpp
+)
+
+target_link_libraries(GameServer PRIVATE
+    HtmlServer::AppCore
+    HtmlServer::WebServerCore
+    HtmlServer::AuthCore
+    HtmlServer::SessionCore
+    HtmlServer::FileServerCore
+    HtmlServer::JsonCore
+    HtmlServer::Core
+    SQLite::SQLite3
+    OpenSSL::Crypto
+)
 
 install(TARGETS GameServer RUNTIME DESTINATION bin/)
 install(FILES systemd/gameserver.service DESTINATION "$ENV{HOME}/.config/systemd/user/")
