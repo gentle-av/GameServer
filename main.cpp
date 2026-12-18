@@ -52,7 +52,7 @@ int main() {
     authController.registerRoutes(*app);
     StatsController statsController(statsDb);
     statsController.registerRoutes(*app);
-    ChessController chessController(chessEngine);
+    ChessController chessController(chessEngine, statsDb);
     chessController.registerRoutes(*app);
     if (!app->start()) {
       std::cerr << "Failed to start Game Server on port " << port << '\n';

@@ -1,6 +1,7 @@
 #include "chess/ChessEngine.h"
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <fcntl.h>
@@ -92,6 +93,37 @@ bool ChessEngine::isValidFen(const std::string &fen) const {
   return true;
 }
 
+int ChessEngine::parseScoreFromInfo(const std::string &line,
+                                    int fallbackCp) const {
+  std::istringstream iss(line);
+  std::string tok;
+  while (iss >> tok) {
+    if (tok == "score") {
+      std::string kind;
+      if (!(iss >> kind)) {
+        break;
+      }
+      if (kind == "cp") {
+        int cp = 0;
+        if (iss >> cp) {
+          return std::clamp(cp, -2500, 2500);
+        }
+      } else if (kind == "mate") {
+        int mateIn = 0;
+        if (iss >> mateIn) {
+          if (mateIn > 0) {
+            return std::max(1200, 2400 - mateIn * 40);
+          }
+          if (mateIn < 0) {
+            return std::min(-1200, -2400 - mateIn * 40);
+          }
+        }
+      }
+    }
+  }
+  return fallbackCp;
+}
+
 ChessMoveResult
 ChessEngine::computeBestMove(int level, const std::vector<std::string> &moves,
                              const std::string &fen) {
@@ -103,12 +135,13 @@ ChessEngine::computeBestMove(int level, const std::vector<std::string> &moves,
             "",
             cfg.title,
             cfg.approxElo,
+            0,
             "Engine binary not found: " + cfg.binaryPath};
   }
   std::ostringstream posCmd;
   if (!fen.empty()) {
     if (!isValidFen(fen)) {
-      return {false, "", "", cfg.title, cfg.approxElo, "Invalid FEN string"};
+      return {false, "", "", cfg.title, cfg.approxElo, 0, "Invalid FEN string"};
     }
     posCmd << "position fen " << fen;
   } else {
@@ -118,46 +151,111 @@ ChessEngine::computeBestMove(int level, const std::vector<std::string> &moves,
     posCmd << " moves";
     for (const auto &m : moves) {
       if (!isValidUciMove(m)) {
-        return {
-            false, "", "", cfg.title, cfg.approxElo, "Invalid UCI move: " + m};
+        return {false,
+                "",
+                "",
+                cfg.title,
+                cfg.approxElo,
+                0,
+                "Invalid UCI move: " + m};
       }
       posCmd << ' ' << m;
     }
   }
-  std::string raw = queryUciProcess(cfg, posCmd.str());
-  if (raw.empty()) {
-    return {false,
-            "",
-            "",
-            cfg.title,
-            cfg.approxElo,
-            "Engine did not return a move"};
+  UciSearchOutput out = queryUciProcess(cfg, posCmd.str());
+  if (out.bestMove.empty() || out.bestMove == "(none)") {
+    return {false, "", "", cfg.title, cfg.approxElo, 0, "No legal moves"};
   }
-  std::istringstream iss(raw);
-  std::string bestMove;
-  std::string token;
-  std::string ponderMove;
-  iss >> bestMove;
-  if (iss >> token && token == "ponder") {
-    iss >> ponderMove;
-  }
-  if (bestMove.empty() || bestMove == "(none)") {
-    return {false, "", "", cfg.title, cfg.approxElo, "No legal moves"};
-  }
-  return {true, bestMove, ponderMove, cfg.title, cfg.approxElo, ""};
+  return {true,      out.bestMove,  out.ponderMove,
+          cfg.title, cfg.approxElo, out.scoreCp,
+          ""};
 }
 
-std::string ChessEngine::queryUciProcess(const ChessLevelConfig &cfg,
-                                         const std::string &positionCmd) const {
+ChessMoveEvalResult
+ChessEngine::evaluatePlayerMove(int level,
+                                const std::vector<std::string> &movesBefore,
+                                const std::string &playerMoveUci) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  if (!isValidUciMove(playerMoveUci)) {
+    return {false, 0, 0, 0, 0, "GOOD", "", "Invalid player UCI move"};
+  }
+  const std::string evalBin = access("/usr/bin/stockfish", X_OK) == 0
+                                  ? "/usr/bin/stockfish"
+                                  : "/usr/bin/fairy-stockfish";
+  if (access(evalBin.c_str(), X_OK) != 0) {
+    return {false, 0, 0, 0, 0, "GOOD", "", "Eval engine unavailable"};
+  }
+  ChessLevelConfig evalCfg{20, "Eval", 3500, evalBin, false, 20, 3500, 0, 95};
+  std::ostringstream beforeCmd;
+  beforeCmd << "position startpos";
+  if (!movesBefore.empty()) {
+    beforeCmd << " moves";
+    for (const auto &m : movesBefore) {
+      if (!isValidUciMove(m)) {
+        return {false, 0, 0, 0, 0, "GOOD", "", "Invalid history move"};
+      }
+      beforeCmd << ' ' << m;
+    }
+  }
+  UciSearchOutput beforeOut = queryUciProcess(evalCfg, beforeCmd.str());
+  int evalBefore = beforeOut.scoreCp;
+  int evalAfter = evalBefore;
+  std::string quality = "BEST";
+  int cpLoss = 0;
+  if (beforeOut.bestMove == playerMoveUci) {
+    cpLoss = 0;
+    evalAfter = evalBefore;
+  } else {
+    std::ostringstream afterCmd;
+    afterCmd << beforeCmd.str();
+    if (movesBefore.empty()) {
+      afterCmd << " moves";
+    }
+    afterCmd << ' ' << playerMoveUci;
+    UciSearchOutput afterOut = queryUciProcess(evalCfg, afterCmd.str());
+    if (afterOut.bestMove.empty() || afterOut.bestMove == "(none)") {
+      evalAfter = 2400;
+    } else {
+      evalAfter = -afterOut.scoreCp;
+    }
+    cpLoss = std::max(0, evalBefore - evalAfter);
+  }
+  int basePoints = 0;
+  if (cpLoss <= 15) {
+    quality = "BEST";
+    basePoints = 25;
+  } else if (cpLoss <= 45) {
+    quality = "GOOD";
+    basePoints = 15;
+  } else if (cpLoss <= 100) {
+    quality = "INACCURACY";
+    basePoints = 5;
+  } else if (cpLoss <= 220) {
+    quality = "MISTAKE";
+    basePoints = -5;
+  } else {
+    quality = "BLUNDER";
+    basePoints = -15;
+  }
+  double levelMult = 1.0 + std::clamp(level, 1, 20) * 0.1;
+  int scaledPoints = static_cast<int>(std::round(basePoints * levelMult));
+  return {true,         evalBefore, evalAfter,          cpLoss,
+          scaledPoints, quality,    beforeOut.bestMove, ""};
+}
+
+ChessEngine::UciSearchOutput
+ChessEngine::queryUciProcess(const ChessLevelConfig &cfg,
+                             const std::string &positionCmd) const {
+  UciSearchOutput output;
   int inPipe[2];
   int outPipe[2];
   if (pipe(inPipe) != 0) {
-    return "";
+    return output;
   }
   if (pipe(outPipe) != 0) {
     close(inPipe[0]);
     close(inPipe[1]);
-    return "";
+    return output;
   }
   pid_t pid = fork();
   if (pid < 0) {
@@ -165,7 +263,7 @@ std::string ChessEngine::queryUciProcess(const ChessLevelConfig &cfg,
     close(inPipe[1]);
     close(outPipe[0]);
     close(outPipe[1]);
-    return "";
+    return output;
   }
   if (pid == 0) {
     dup2(inPipe[0], STDIN_FILENO);
@@ -206,7 +304,7 @@ std::string ChessEngine::queryUciProcess(const ChessLevelConfig &cfg,
   ssize_t written = write(inPipe[1], script.data(), script.size());
   (void)written;
   std::string buffer;
-  std::string result;
+  std::string bestMoveRaw;
   char chunk[512];
   struct pollfd pfd{};
   pfd.fd = outPipe[0];
@@ -233,13 +331,15 @@ std::string ChessEngine::queryUciProcess(const ChessLevelConfig &cfg,
       if (!line.empty() && line.back() == '\r') {
         line.pop_back();
       }
-      if (line.rfind("bestmove ", 0) == 0) {
-        result = line.substr(9);
+      if (line.rfind("info ", 0) == 0) {
+        output.scoreCp = parseScoreFromInfo(line, output.scoreCp);
+      } else if (line.rfind("bestmove ", 0) == 0) {
+        bestMoveRaw = line.substr(9);
         break;
       }
       pos = nl + 1;
     }
-    if (!result.empty()) {
+    if (!bestMoveRaw.empty()) {
       break;
     }
   }
@@ -256,5 +356,13 @@ std::string ChessEngine::queryUciProcess(const ChessLevelConfig &cfg,
       waitpid(pid, &status, 0);
     }
   }
-  return result;
+  if (!bestMoveRaw.empty()) {
+    std::istringstream iss(bestMoveRaw);
+    std::string token;
+    iss >> output.bestMove;
+    if (iss >> token && token == "ponder") {
+      iss >> output.ponderMove;
+    }
+  }
+  return output;
 }

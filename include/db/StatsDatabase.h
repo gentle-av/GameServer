@@ -6,6 +6,24 @@
 #include <sqlite3.h>
 #include <string>
 
+struct ChessMoveLogInput {
+  int64_t sessionId = 0;
+  int ply = 0;
+  std::string side = "w";
+  std::string uci;
+  std::string san;
+  int64_t thinkTimeMs = 0;
+  bool isAnalysis = false;
+  bool hintUsed = false;
+  int evalCp = 0;
+  int cpLoss = 0;
+  int movePoints = 0;
+  std::string quality;
+  std::string uciMoves;
+  std::string sanMoves;
+  int movesCount = 0;
+};
+
 class StatsDatabase {
 public:
   explicit StatsDatabase(const std::string &dbPath);
@@ -15,6 +33,20 @@ public:
   bool isOpen() const;
   bool recordScore(int64_t userId, const std::string &gameId, int64_t score,
                    int64_t level, int64_t lines);
+  int64_t startChessSession(int64_t userId, int level,
+                            const std::string &playerColor);
+  bool appendChessMove(int64_t userId, const ChessMoveLogInput &input);
+  bool updateChessMoveEval(int64_t userId, int64_t sessionId, int ply,
+                           int evalCp, int cpLoss, int movePoints,
+                           const std::string &quality);
+  bool finishChessSession(int64_t userId, int64_t sessionId,
+                          const std::string &result, int64_t score,
+                          int movesCount, const std::string &uciMoves,
+                          const std::string &sanMoves);
+  bool abandonChessSession(int64_t userId, int64_t sessionId);
+  nlohmann::json getActiveChessSession(int64_t userId);
+  nlohmann::json getUserChessStats(int64_t userId);
+  nlohmann::json getUserChessGames(int64_t userId, int limit = 30);
   nlohmann::json getUserGameStats(int64_t userId, const std::string &gameId);
   nlohmann::json getAllUserStats(int64_t userId);
   nlohmann::json getUserHistory(int64_t userId, int limit = 25);
@@ -22,6 +54,7 @@ public:
 
 private:
   bool initSchema();
+  void migrateSchema();
   void seedGames();
   sqlite3 *db_ = nullptr;
   mutable std::mutex mutex_;
