@@ -342,8 +342,12 @@ bool StatsDatabase::finishChessSession(int64_t userId, int64_t sessionId,
                                        int movesCount,
                                        const std::string &uciMoves,
                                        const std::string &sanMoves) {
-  if (userId <= 0 || result.empty() || uciMoves.empty()) {
+  if (userId <= 0 || result.empty()) {
     return false;
+  }
+  std::string normalizedResult = result;
+  if (normalizedResult == "RESIGN") {
+    normalizedResult = "LOSS";
   }
   std::lock_guard<std::mutex> lock(mutex_);
   if (!db_) {
@@ -389,7 +393,7 @@ bool StatsDatabase::finishChessSession(int64_t userId, int64_t sessionId,
   stmt.bind(1, userId);
   stmt.bind(2, static_cast<int64_t>(level));
   stmt.bind(3, playerColor == "b" ? "b" : "w");
-  stmt.bind(4, result);
+  stmt.bind(4, normalizedResult);
   stmt.bind(5, score);
   stmt.bind(6, static_cast<int64_t>(movesCount));
   stmt.bind(7, uciMoves);

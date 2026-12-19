@@ -37,6 +37,20 @@ struct ChessMoveEvalResult {
   std::string error;
 };
 
+struct ChessAnalysisLine {
+  int rank = 1;
+  int scoreCp = 0;
+  int mateIn = 0;
+  std::string bestMove;
+  std::vector<std::string> pv;
+};
+
+struct ChessAnalysisResult {
+  bool success = false;
+  std::vector<ChessAnalysisLine> lines;
+  std::string error;
+};
+
 class ChessEngine {
 public:
   ChessEngine();
@@ -46,6 +60,8 @@ public:
   ChessMoveEvalResult
   evaluatePlayerMove(int level, const std::vector<std::string> &movesBefore,
                      const std::string &playerMoveUci);
+  ChessAnalysisResult analyzePosition(const std::vector<std::string> &moves,
+                                      int multiPv = 3, int moveTimeMs = 320);
   ChessLevelConfig getLevelConfig(int level) const;
 
 private:
@@ -58,6 +74,12 @@ private:
   bool isValidFen(const std::string &fen) const;
   UciSearchOutput queryUciProcess(const ChessLevelConfig &cfg,
                                   const std::string &positionCmd) const;
+  std::vector<ChessAnalysisLine>
+  queryMultiPvProcess(const std::string &binaryPath,
+                      const std::string &positionCmd, int multiPv,
+                      int moveTimeMs) const;
+  void parseMultiPvInfoLine(const std::string &line,
+                            std::vector<ChessAnalysisLine> &lines) const;
   int parseScoreFromInfo(const std::string &line, int fallbackCp) const;
   mutable std::mutex mutex_;
 };

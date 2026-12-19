@@ -13,6 +13,8 @@ void ChessController::registerRoutes(App &app) {
   app.post("/api/chess/evaluate", [this](const StringHttpRequest &req) {
     return handleEvaluateMove(req);
   });
+  app.post("/api/chess/analyze",
+           [this](const StringHttpRequest &req) { return handleAnalyze(req); });
   app.get("/api/chess/levels",
           [this](const StringHttpRequest &req) { return handleLevels(req); });
   app.post("/api/chess/session/start", [this](const StringHttpRequest &req) {
@@ -315,6 +317,49 @@ ChessController::handleChessStats(const StringHttpRequest &req) {
     resp.setStatus(400);
     resp.setJsonContent(
         R"({"success":false,"error":"Failed to load chess stats"})");
+    return resp;
+  }
+}
+
+StringHttpResponse
+ChessController::handleAnalyze(const StringHttpRequest &req) {
+  StringHttpResponse resp;
+  try {
+    auto body = nlohmann::json::parse(req.getBodyString());
+    int multiPv = body.value("multipv", 3);
+    int moveTimeMs = body.value("movetime_ms", 320);
+    std::vector<std::string> moves;
+    if (body.contains("moves") && body["moves"].is_array()) {
+      for (const auto &item : body["moves"]) {
+        if (item.is_string()) {
+          moves.push_back(item.get<std::string>());
+        }
+      }
+    }
+    ChessAnalysisResult res =
+        engine_->analyzePosition(moves, multiPv, moveTimeMs);
+    if (!res.success) {
+      resp.setStatus(400);
+      nlohmann::json err = {{"success", false}, {"error", res.error}};
+      resp.setJsonContent(err.dump());
+      return resp;
+    }
+    nlohmann::json linesJson = nlohmann::json::array();
+    for (const auto &line : res.lines) {
+      linesJson.push_back({{"rank", line.rank},
+                           {"score_cp", line.scoreCp},
+                           {"mate_in", line.mateIn},
+                           {"best_move", line.bestMove},
+                           {"pv", line.pv}});
+    }
+    nlohmann::json payload = {{"success", true},
+                              {"data", {{"lines", linesJson}}}};
+    resp.setStatus(200);
+    resp.setJsonContent(payload.dump());
+    return resp;
+  } catch (...) {
+    resp.setStatus(400);
+    resp.setJsonContent(R"({"success":false,"error":"Invalid JSON payload"})");
     return resp;
   }
 }

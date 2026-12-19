@@ -366,3 +366,190 @@ ChessEngine::queryUciProcess(const ChessLevelConfig &cfg,
   }
   return output;
 }
+
+ChessAnalysisResult
+ChessEngine::analyzePosition(const std::vector<std::string> &moves, int multiPv,
+                             int moveTimeMs) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  const std::string evalBin = access("/usr/bin/stockfish", X_OK) == 0
+                                  ? "/usr/bin/stockfish"
+                                  : "/usr/bin/fairy-stockfish";
+  if (access(evalBin.c_str(), X_OK) != 0) {
+    return {false, {}, "Analysis engine unavailable"};
+  }
+  std::ostringstream posCmd;
+  posCmd << "position startpos";
+  if (!moves.empty()) {
+    posCmd << " moves";
+    for (const auto &m : moves) {
+      if (!isValidUciMove(m)) {
+        return {false, {}, "Invalid UCI move: " + m};
+      }
+      posCmd << ' ' << m;
+    }
+  }
+  int clampedPv = std::clamp(multiPv, 1, 5);
+  int clampedTime = std::clamp(moveTimeMs, 80, 2000);
+  auto lines =
+      queryMultiPvProcess(evalBin, posCmd.str(), clampedPv, clampedTime);
+  return {true, lines, ""};
+}
+
+std::vector<ChessAnalysisLine>
+ChessEngine::queryMultiPvProcess(const std::string &binaryPath,
+                                 const std::string &positionCmd, int multiPv,
+                                 int moveTimeMs) const {
+  std::vector<ChessAnalysisLine> lines;
+  int inPipe[2];
+  int outPipe[2];
+  if (pipe(inPipe) != 0) {
+    return lines;
+  }
+  if (pipe(outPipe) != 0) {
+    close(inPipe[0]);
+    close(inPipe[1]);
+    return lines;
+  }
+  pid_t pid = fork();
+  if (pid < 0) {
+    close(inPipe[0]);
+    close(inPipe[1]);
+    close(outPipe[0]);
+    close(outPipe[1]);
+    return lines;
+  }
+  if (pid == 0) {
+    dup2(inPipe[0], STDIN_FILENO);
+    dup2(outPipe[1], STDOUT_FILENO);
+    int devNull = open("/dev/null", O_WRONLY);
+    if (devNull >= 0) {
+      dup2(devNull, STDERR_FILENO);
+      close(devNull);
+    }
+    close(inPipe[0]);
+    close(inPipe[1]);
+    close(outPipe[0]);
+    close(outPipe[1]);
+    execl(binaryPath.c_str(), binaryPath.c_str(), nullptr);
+    _exit(127);
+  }
+  close(inPipe[0]);
+  close(outPipe[1]);
+  std::ostringstream cmds;
+  cmds << "uci\n";
+  cmds << "setoption name Threads value 1\n";
+  cmds << "setoption name Hash value 32\n";
+  cmds << "setoption name MultiPV value " << multiPv << "\n";
+  cmds << "isready\n";
+  cmds << "ucinewgame\n";
+  cmds << positionCmd << "\n";
+  cmds << "go movetime " << moveTimeMs << "\n";
+  std::string script = cmds.str();
+  ssize_t written = write(inPipe[1], script.data(), script.size());
+  (void)written;
+  std::string buffer;
+  bool done = false;
+  char chunk[512];
+  struct pollfd pfd{};
+  pfd.fd = outPipe[0];
+  pfd.events = POLLIN;
+  int timeoutMs = moveTimeMs + 2500;
+  while (!done) {
+    int pr = poll(&pfd, 1, timeoutMs);
+    if (pr <= 0) {
+      break;
+    }
+    ssize_t n = read(outPipe[0], chunk, sizeof(chunk));
+    if (n <= 0) {
+      break;
+    }
+    buffer.append(chunk, static_cast<size_t>(n));
+    size_t pos = 0;
+    while (true) {
+      size_t nl = buffer.find('\n', pos);
+      if (nl == std::string::npos) {
+        buffer.erase(0, pos);
+        break;
+      }
+      std::string line = buffer.substr(pos, nl - pos);
+      if (!line.empty() && line.back() == '\r') {
+        line.pop_back();
+      }
+      if (line.rfind("info ", 0) == 0) {
+        parseMultiPvInfoLine(line, lines);
+      } else if (line.rfind("bestmove ", 0) == 0) {
+        done = true;
+        break;
+      }
+      pos = nl + 1;
+    }
+  }
+  const char *quitCmd = "quit\n";
+  ssize_t quitWritten = write(inPipe[1], quitCmd, 5);
+  (void)quitWritten;
+  close(inPipe[1]);
+  close(outPipe[0]);
+  int status = 0;
+  if (waitpid(pid, &status, WNOHANG) == 0) {
+    usleep(20000);
+    if (waitpid(pid, &status, WNOHANG) == 0) {
+      kill(pid, SIGKILL);
+      waitpid(pid, &status, 0);
+    }
+  }
+  std::sort(lines.begin(), lines.end(),
+            [](const ChessAnalysisLine &a, const ChessAnalysisLine &b) {
+              return a.rank < b.rank;
+            });
+  return lines;
+}
+
+void ChessEngine::parseMultiPvInfoLine(
+    const std::string &line, std::vector<ChessAnalysisLine> &lines) const {
+  std::istringstream iss(line);
+  std::string tok;
+  int multiPvRank = 1;
+  int scoreCp = 0;
+  int mateIn = 0;
+  bool hasScore = false;
+  std::vector<std::string> pvMoves;
+  while (iss >> tok) {
+    if (tok == "multipv") {
+      iss >> multiPvRank;
+    } else if (tok == "score") {
+      std::string kind;
+      if (iss >> kind) {
+        if (kind == "cp" && (iss >> scoreCp)) {
+          scoreCp = std::clamp(scoreCp, -2500, 2500);
+          hasScore = true;
+        } else if (kind == "mate" && (iss >> mateIn)) {
+          scoreCp = mateIn > 0 ? std::max(1200, 2400 - mateIn * 40)
+                               : std::min(-1200, -2400 - mateIn * 40);
+          hasScore = true;
+        }
+      }
+    } else if (tok == "pv") {
+      std::string mv;
+      while (iss >> mv && pvMoves.size() < 8) {
+        if (isValidUciMove(mv)) {
+          pvMoves.push_back(mv);
+        }
+      }
+      break;
+    }
+  }
+  if (!hasScore || pvMoves.empty()) {
+    return;
+  }
+  ChessAnalysisLine entry{multiPvRank, scoreCp, mateIn, pvMoves.front(),
+                          pvMoves};
+  auto it = std::find_if(lines.begin(), lines.end(),
+                         [multiPvRank](const ChessAnalysisLine &item) {
+                           return item.rank == multiPvRank;
+                         });
+  if (it != lines.end()) {
+    *it = std::move(entry);
+  } else {
+    lines.push_back(std::move(entry));
+  }
+}

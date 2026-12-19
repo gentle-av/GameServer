@@ -14,6 +14,7 @@ public:
 private:
   StringHttpResponse handleMove(const StringHttpRequest &req);
   StringHttpResponse handleEvaluateMove(const StringHttpRequest &req);
+  StringHttpResponse handleAnalyze(const StringHttpRequest &req);
   StringHttpResponse handleLevels(const StringHttpRequest &req);
   StringHttpResponse handleStartSession(const StringHttpRequest &req);
   StringHttpResponse handleRecordMove(const StringHttpRequest &req);
