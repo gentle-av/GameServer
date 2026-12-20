@@ -58,6 +58,7 @@ target_include_directories(GameServerChess PUBLIC
 )
 
 add_library(GameServerControllers SHARED
+    ./src/controllers/PresenceController.cpp
     ./src/controllers/AuthController.cpp
     ./src/controllers/StatsController.cpp
     ./src/controllers/ChessController.cpp

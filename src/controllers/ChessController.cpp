@@ -130,7 +130,7 @@ StringHttpResponse ChessController::handleLevels(const StringHttpRequest &req) {
   (void)req;
   StringHttpResponse resp;
   nlohmann::json list = nlohmann::json::array();
-  for (int lvl = 1; lvl <= 20; ++lvl) {
+  for (int lvl = 1; lvl <= 24; ++lvl) {
     ChessLevelConfig cfg = engine_->getLevelConfig(lvl);
     list.push_back(
         {{"level", cfg.level},

@@ -1,6 +1,7 @@
 #include "chess/ChessEngine.h"
 #include "controllers/AuthController.h"
 #include "controllers/ChessController.h"
+#include "controllers/PresenceController.h"
 #include "controllers/StatsController.h"
 #include "db/StatsDatabase.h"
 #include "db/UserDatabase.h"
@@ -43,13 +44,15 @@ int main() {
       return 1;
     }
     auto chessEngine = std::make_shared<ChessEngine>();
+    auto presenceController = std::make_shared<PresenceController>();
     app = std::make_unique<App>();
     app->setPort(port)
         .setDocumentRoot(staticDir)
         .setStaticDirectory(staticDir)
         .setIndexFile("index.html");
-    AuthController authController(userDb);
+    AuthController authController(userDb, presenceController);
     authController.registerRoutes(*app);
+    presenceController->registerRoutes(*app);
     StatsController statsController(statsDb);
     statsController.registerRoutes(*app);
     ChessController chessController(chessEngine, statsDb);

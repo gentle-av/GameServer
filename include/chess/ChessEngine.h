@@ -14,6 +14,7 @@ struct ChessLevelConfig {
   int uciElo;
   int depth;
   int moveTimeMs;
+  int blunderPercent;
 };
 
 struct ChessMoveResult {
@@ -21,7 +22,7 @@ struct ChessMoveResult {
   std::string bestMove;
   std::string ponderMove;
   std::string engineName;
-  int approxElo = 600;
+  int approxElo = 200;
   int evalCp = 0;
   std::string error;
 };
@@ -74,10 +75,12 @@ private:
   bool isValidFen(const std::string &fen) const;
   UciSearchOutput queryUciProcess(const ChessLevelConfig &cfg,
                                   const std::string &positionCmd) const;
+  UciSearchOutput queryWeakMoveProcess(const ChessLevelConfig &cfg,
+                                       const std::string &positionCmd) const;
   std::vector<ChessAnalysisLine>
   queryMultiPvProcess(const std::string &binaryPath,
                       const std::string &positionCmd, int multiPv,
-                      int moveTimeMs) const;
+                      int moveTimeMs, int skillLevel = 20) const;
   void parseMultiPvInfoLine(const std::string &line,
                             std::vector<ChessAnalysisLine> &lines) const;
   int parseScoreFromInfo(const std::string &line, int fallbackCp) const;
