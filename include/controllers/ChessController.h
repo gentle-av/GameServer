@@ -23,6 +23,11 @@ private:
   StringHttpResponse handleSaveGame(const StringHttpRequest &req);
   StringHttpResponse handleListGames(const StringHttpRequest &req);
   StringHttpResponse handleChessStats(const StringHttpRequest &req);
+  StringHttpResponse handlePvpChallenge(const StringHttpRequest &req);
+  StringHttpResponse handlePvpState(const StringHttpRequest &req);
+  StringHttpResponse handlePvpRespond(const StringHttpRequest &req);
+  StringHttpResponse handlePvpMove(const StringHttpRequest &req);
+  StringHttpResponse handlePvpResign(const StringHttpRequest &req);
   std::shared_ptr<ChessEngine> engine_;
   std::shared_ptr<StatsDatabase> statsDb_;
 };

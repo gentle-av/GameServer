@@ -51,11 +51,27 @@ public:
   nlohmann::json getAllUserStats(int64_t userId);
   nlohmann::json getUserHistory(int64_t userId, int limit = 25);
   nlohmann::json getLeaderboard(const std::string &gameId, int limit = 10);
+  int64_t createPvpChallenge(int64_t fromUserId, int64_t toUserId,
+                             const std::string &challengerColor,
+                             std::string &errorOut);
+  nlohmann::json respondPvpChallenge(int64_t userId, int64_t challengeId,
+                                     bool accept, std::string &errorOut);
+  nlohmann::json getPvpState(int64_t userId);
+  nlohmann::json
+  submitPvpMove(int64_t userId, int64_t matchId, const std::string &uciMoves,
+                const std::string &sanMoves, const std::string &nextTurn,
+                const std::string &finishedResult, std::string &errorOut);
+  bool resignPvpMatch(int64_t userId, int64_t matchId);
 
 private:
   bool initSchema();
   void migrateSchema();
   void seedGames();
+  nlohmann::json fetchPvpMatchLocked(int64_t matchId);
+  void recordPvpFinishedGamesLocked(int64_t whiteUserId, int64_t blackUserId,
+                                    const std::string &winnerColor,
+                                    const std::string &uciMoves,
+                                    const std::string &sanMoves);
   sqlite3 *db_ = nullptr;
   mutable std::mutex mutex_;
 };
