@@ -21,6 +21,8 @@ find_package(HtmlServer REQUIRED)
 find_package(SQLite3 REQUIRED)
 find_library(OPENSSL3_CRYPTO NAMES libcrypto.so.3 REQUIRED)
 
+include_directories(include)
+
 set(HTML_SERVER_LIBS
     HtmlServer::AppCore
     HtmlServer::WebServerCore

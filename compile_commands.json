@@ -1,26 +1,56 @@
 [
 {
   "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerDb_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIC -o CMakeFiles/GameServerDb.dir/src/db/SqliteStatement.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/db/SqliteStatement.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/db/SqliteStatement.cpp",
+  "output": "CMakeFiles/GameServerDb.dir/src/db/SqliteStatement.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerDb_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIC -o CMakeFiles/GameServerDb.dir/src/db/UserDatabase.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/db/UserDatabase.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/db/UserDatabase.cpp",
+  "output": "CMakeFiles/GameServerDb.dir/src/db/UserDatabase.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerDb_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIC -o CMakeFiles/GameServerDb.dir/src/db/StatsDatabase.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/db/StatsDatabase.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/db/StatsDatabase.cpp",
+  "output": "CMakeFiles/GameServerDb.dir/src/db/StatsDatabase.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerChess_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIC -o CMakeFiles/GameServerChess.dir/src/chess/ChessEngine.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/chess/ChessEngine.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/chess/ChessEngine.cpp",
+  "output": "CMakeFiles/GameServerChess.dir/src/chess/ChessEngine.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerControllers_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIC -o CMakeFiles/GameServerControllers.dir/src/controllers/PresenceController.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/controllers/PresenceController.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/controllers/PresenceController.cpp",
+  "output": "CMakeFiles/GameServerControllers.dir/src/controllers/PresenceController.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerControllers_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIC -o CMakeFiles/GameServerControllers.dir/src/controllers/AuthController.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/controllers/AuthController.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/controllers/AuthController.cpp",
+  "output": "CMakeFiles/GameServerControllers.dir/src/controllers/AuthController.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerControllers_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIC -o CMakeFiles/GameServerControllers.dir/src/controllers/StatsController.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/controllers/StatsController.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/controllers/StatsController.cpp",
+  "output": "CMakeFiles/GameServerControllers.dir/src/controllers/StatsController.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerControllers_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIC -o CMakeFiles/GameServerControllers.dir/src/controllers/ChessController.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/controllers/ChessController.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/controllers/ChessController.cpp",
+  "output": "CMakeFiles/GameServerControllers.dir/src/controllers/ChessController.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
   "command": "/usr/bin/c++  -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIE -o CMakeFiles/GameServer.dir/main.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/main.cpp",
   "file": "/home/avr/code/projects/cpp/source/GameServer/main.cpp",
   "output": "CMakeFiles/GameServer.dir/main.cpp.o"
-},
-{
-  "directory": "/home/avr/code/projects/cpp/build/GameServer",
-  "command": "/usr/bin/c++  -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIE -o CMakeFiles/GameServer.dir/src/db/SqliteStatement.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/db/SqliteStatement.cpp",
-  "file": "/home/avr/code/projects/cpp/source/GameServer/src/db/SqliteStatement.cpp",
-  "output": "CMakeFiles/GameServer.dir/src/db/SqliteStatement.cpp.o"
-},
-{
-  "directory": "/home/avr/code/projects/cpp/build/GameServer",
-  "command": "/usr/bin/c++  -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIE -o CMakeFiles/GameServer.dir/src/db/UserDatabase.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/db/UserDatabase.cpp",
-  "file": "/home/avr/code/projects/cpp/source/GameServer/src/db/UserDatabase.cpp",
-  "output": "CMakeFiles/GameServer.dir/src/db/UserDatabase.cpp.o"
-},
-{
-  "directory": "/home/avr/code/projects/cpp/build/GameServer",
-  "command": "/usr/bin/c++  -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIE -o CMakeFiles/GameServer.dir/src/db/StatsDatabase.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/db/StatsDatabase.cpp",
-  "file": "/home/avr/code/projects/cpp/source/GameServer/src/db/StatsDatabase.cpp",
-  "output": "CMakeFiles/GameServer.dir/src/db/StatsDatabase.cpp.o"
 }
 ]
