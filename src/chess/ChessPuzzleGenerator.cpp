@@ -10,9 +10,10 @@
 ChessPuzzleGenerator::ChessPuzzleGenerator(std::shared_ptr<ChessEngine> engine)
     : engine(std::move(engine)) {}
 
-std::vector<GeneratedPuzzleCandidate> ChessPuzzleGenerator::extractFromGame(
+std::vector<GeneratedPuzzleCandidate> ChessPuzzleGenerator::extractFromMistakes(
     int64_t gameId, int level, const std::string &playerColor,
-    const std::string &uciMovesStr, int maxPuzzles) const {
+    const std::string &uciMovesStr, const std::vector<int> &mistakePlies,
+    int maxPuzzles) const {
   std::vector<GeneratedPuzzleCandidate> results;
   std::istringstream iss(uciMovesStr);
   std::vector<std::string> moves;
@@ -20,76 +21,84 @@ std::vector<GeneratedPuzzleCandidate> ChessPuzzleGenerator::extractFromGame(
   while (iss >> token) {
     moves.push_back(token);
   }
-  if (moves.size() < 6) {
+  if (moves.size() < 6 || mistakePlies.empty()) {
     return results;
   }
   std::string targetSide = playerColor == "b" ? "b" : "w";
   ChessLevelConfig cfg = ChessLevelProvider::getConfig(std::max(1, level));
   int lastPickedPly = -6;
-  for (size_t ply = 4; ply < moves.size(); ++ply) {
+  for (int rawPly : mistakePlies) {
     if (static_cast<int>(results.size()) >= maxPuzzles) {
       break;
     }
+    if (rawPly < 4 || rawPly >= static_cast<int>(moves.size())) {
+      continue;
+    }
+    size_t ply = static_cast<size_t>(rawPly);
     std::string sideToMove = (ply % 2 == 0) ? "w" : "b";
     if (sideToMove != targetSide) {
       continue;
     }
-    if (static_cast<int>(ply) - lastPickedPly < 4) {
+    if (rawPly - lastPickedPly < 4) {
       continue;
     }
-    std::string phase = detectGamePhase(moves, static_cast<int>(ply));
+    std::string phase = detectGamePhase(moves, rawPly);
     std::vector<std::string> prefix(moves.begin(), moves.begin() + ply);
-    ChessAnalysisResult analysis = engine->analyzePosition(prefix, 2, 220);
+    ChessAnalysisResult analysis = engine->analyzePosition(prefix, 2, 320);
     if (!analysis.success || analysis.lines.empty()) {
       continue;
     }
     const auto &bestLine = analysis.lines[0];
-    if (bestLine.bestMove.empty() || bestLine.pv.empty()) {
+    if (bestLine.bestMove.empty() || bestLine.bestMove == moves[ply]) {
+      continue;
+    }
+    if (bestLine.pv.size() < 3) {
       continue;
     }
     int secondCp = analysis.lines.size() >= 2 ? analysis.lines[1].scoreCp
-                                              : bestLine.scoreCp - 200;
+                                              : bestLine.scoreCp - 350;
     int cpAdvantage = bestLine.scoreCp - secondCp;
-    bool accepted = false;
-    if (phase == "OPENING") {
-      if (bestLine.bestMove != moves[ply] && bestLine.scoreCp >= -40 &&
-          cpAdvantage >= 45) {
-        accepted = true;
-      }
-    } else if (phase == "ENDGAME") {
-      if ((bestLine.mateIn > 0 || bestLine.scoreCp >= 110 ||
-           (bestLine.scoreCp >= -20 && secondCp <= -140)) &&
-          cpAdvantage >= 115) {
-        accepted = true;
+    bool clearWin = false;
+    if (bestLine.mateIn > 0 && bestLine.mateIn <= 3 && cpAdvantage >= 200) {
+      clearWin = true;
+    } else if (phase == "OPENING") {
+      if (bestLine.scoreCp >= 150 && cpAdvantage >= 135) {
+        clearWin = true;
       }
     } else {
-      if ((bestLine.mateIn > 0 || bestLine.scoreCp >= 165) &&
-          cpAdvantage >= 145) {
-        accepted = true;
+      if (bestLine.scoreCp >= 320 && cpAdvantage >= 250) {
+        clearWin = true;
       }
     }
-    if (!accepted) {
+    if (!clearWin) {
       continue;
     }
-    size_t maxSolutionPlies = phase == "OPENING" ? 3 : 5;
-    std::string solution = joinSolution(bestLine.pv, maxSolutionPlies);
-    if (solution.empty()) {
+    size_t desiredPlies = 5;
+    if (bestLine.mateIn == 2) {
+      desiredPlies = 3;
+    } else if (bestLine.mateIn == 3) {
+      desiredPlies = 5;
+    }
+    int playerMovesCount = 0;
+    std::string solution =
+        joinSolution(bestLine.pv, desiredPlies, playerMovesCount);
+    if (solution.empty() || playerMovesCount < 2 || playerMovesCount > 3) {
       continue;
     }
     GeneratedPuzzleCandidate candidate;
     candidate.sourceGameId = gameId;
-    candidate.ply = static_cast<int>(ply);
+    candidate.ply = rawPly;
     candidate.phase = phase;
     candidate.playerColor = targetSide;
     candidate.initialUciMoves = joinMoves(moves, ply);
     candidate.solutionUci = solution;
-    candidate.themeHint =
-        buildThemeHint(phase, bestLine.scoreCp, bestLine.mateIn, cpAdvantage);
+    candidate.themeHint = buildThemeHint(phase, bestLine.scoreCp,
+                                         bestLine.mateIn, playerMovesCount);
     candidate.evalCp = bestLine.scoreCp;
     candidate.cpAdvantage = cpAdvantage;
-    candidate.rating = std::clamp(cfg.approxElo + (cpAdvantage / 4), 400, 2400);
+    candidate.rating = std::clamp(cfg.approxElo + (cpAdvantage / 5), 400, 2400);
     results.push_back(std::move(candidate));
-    lastPickedPly = static_cast<int>(ply);
+    lastPickedPly = rawPly;
   }
   return results;
 }
@@ -171,26 +180,22 @@ ChessPuzzleGenerator::detectGamePhase(const std::vector<std::string> &moves,
 
 std::string ChessPuzzleGenerator::buildThemeHint(const std::string &phase,
                                                  int evalCp, int mateIn,
-                                                 int cpAdvantage) const {
+                                                 int playerMovesCount) const {
+  std::string movesWord = playerMovesCount == 2 ? "2 хода" : "3 хода";
+  if (mateIn > 0 && mateIn <= 3) {
+    std::string mateWord = mateIn == 2 ? "2 хода" : "3 хода";
+    return "Мат в " + mateWord;
+  }
   if (phase == "OPENING") {
-    return "Урок дебюта: найдите сильнейший развивающий ход (+" +
-           std::to_string(cpAdvantage) + " cp)";
+    return "Дебют: решающий перевес в " + movesWord;
   }
   if (phase == "ENDGAME") {
-    if (mateIn > 0) {
-      return "Эндшпиль: форсированный мат в " + std::to_string(mateIn) +
-             " ход.";
-    }
-    if (evalCp >= -20 && evalCp <= 40) {
-      return "Эндшпиль: найдите единственный спасающий ход";
-    }
-    return "Эндшпиль: точный расчёт реализации перевеса";
+    return "Эндшпиль: выигрыш в " + movesWord;
   }
-  if (mateIn > 0) {
-    return "Миттельшпиль: атака с матом в " + std::to_string(mateIn) + " ход.";
+  if (evalCp >= 700) {
+    return "Миттельшпиль: разгром в " + movesWord;
   }
-  return "Миттельшпиль: тактический удар (перевес +" +
-         std::to_string(cpAdvantage) + " cp)";
+  return "Миттельшпиль: выигрыш материала в " + movesWord;
 }
 
 std::string
@@ -209,12 +214,18 @@ ChessPuzzleGenerator::joinMoves(const std::vector<std::string> &moves,
 
 std::string
 ChessPuzzleGenerator::joinSolution(const std::vector<std::string> &pv,
-                                   size_t maxPlies) const {
-  std::ostringstream oss;
-  size_t limit = std::min(maxPlies, pv.size());
+                                   size_t targetPlies,
+                                   int &outPlayerMoves) const {
+  size_t limit = std::min(targetPlies, pv.size());
   if (limit % 2 == 0 && limit > 1) {
     limit -= 1;
   }
+  if (limit < 3) {
+    outPlayerMoves = 0;
+    return "";
+  }
+  outPlayerMoves = static_cast<int>((limit + 1) / 2);
+  std::ostringstream oss;
   for (size_t i = 0; i < limit; ++i) {
     if (i > 0) {
       oss << ' ';

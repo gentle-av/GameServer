@@ -1,53 +1,51 @@
 #include "controllers/chess/ChessSessionController.h"
+#include "chess/ChessLevelProvider.h"
 #include <nlohmann/json.hpp>
 #include <string>
 #include <utility>
 
 ChessSessionController::ChessSessionController(
-    std::shared_ptr<ChessSessionRepository> sessionRepo)
-    : sessionRepo(std::move(sessionRepo)) {}
+    std::shared_ptr<ChessSessionRepository> chessRepo,
+    std::shared_ptr<ChessRatingRepository> ratingRepo)
+    : chessRepo(std::move(chessRepo)), ratingRepo(std::move(ratingRepo)) {}
 
 void ChessSessionController::registerRoutes(App &app) {
   app.post("/api/chess/session/start", [this](const StringHttpRequest &req) {
-    return handleStartSession(req);
+    return handleSessionStart(req);
   });
   app.post("/api/chess/session/move", [this](const StringHttpRequest &req) {
-    return handleRecordMove(req);
+    return handleSessionMove(req);
   });
   app.get("/api/chess/active", [this](const StringHttpRequest &req) {
-    return handleActiveSession(req);
+    return handleGetActive(req);
   });
   app.post("/api/chess/session/abandon", [this](const StringHttpRequest &req) {
-    return handleAbandonSession(req);
+    return handleSessionAbandon(req);
   });
   app.post("/api/chess/games", [this](const StringHttpRequest &req) {
     return handleSaveGame(req);
   });
-  app.get("/api/chess/games", [this](const StringHttpRequest &req) {
-    return handleListGames(req);
-  });
-  app.get("/api/chess/stats", [this](const StringHttpRequest &req) {
-    return handleChessStats(req);
+  app.get("/api/chess/games",
+          [this](const StringHttpRequest &req) { return handleGetGames(req); });
+  app.get("/api/chess/ratings", [this](const StringHttpRequest &req) {
+    return handleGetRatings(req);
   });
 }
 
 StringHttpResponse
-ChessSessionController::handleStartSession(const StringHttpRequest &req) {
+ChessSessionController::handleSessionStart(const StringHttpRequest &req) {
   StringHttpResponse resp;
   try {
     int64_t userId = std::stoll(req.getParam("auth_user_id", "0"));
     auto body = nlohmann::json::parse(req.getBodyString());
     int level = body.value("level", 1);
     std::string playerColor = body.value("player_color", std::string("w"));
-    int64_t sessionId = sessionRepo->startSession(userId, level, playerColor);
-    if (sessionId <= 0) {
-      resp.setStatus(400);
-      resp.setJsonContent(
-          R"({"success":false,"error":"Failed to start session"})");
-      return resp;
-    }
-    nlohmann::json payload = {{"success", true},
-                              {"data", {{"session_id", sessionId}}}};
+    int64_t sessionId = chessRepo->startSession(userId, level, playerColor);
+    nlohmann::json payload = {
+        {"success", true},
+        {"data",
+         {{"session_id", sessionId},
+          {"ratings", ratingRepo->getRatingsJson(userId)}}}};
     resp.setStatus(200);
     resp.setJsonContent(payload.dump());
     return resp;
@@ -59,7 +57,7 @@ ChessSessionController::handleStartSession(const StringHttpRequest &req) {
 }
 
 StringHttpResponse
-ChessSessionController::handleRecordMove(const StringHttpRequest &req) {
+ChessSessionController::handleSessionMove(const StringHttpRequest &req) {
   StringHttpResponse resp;
   try {
     int64_t userId = std::stoll(req.getParam("auth_user_id", "0"));
@@ -68,25 +66,17 @@ ChessSessionController::handleRecordMove(const StringHttpRequest &req) {
     input.sessionId = body.value("session_id", int64_t{0});
     input.ply = body.value("ply", 0);
     input.side = body.value("side", std::string("w"));
-    input.uci = body.value("uci", std::string());
-    input.san = body.value("san", std::string());
+    input.uci = body.value("uci", std::string(""));
+    input.san = body.value("san", std::string(""));
     input.thinkTimeMs = body.value("think_time_ms", int64_t{0});
     input.isAnalysis = body.value("is_analysis", false);
     input.hintUsed = body.value("hint_used", false);
-    input.evalCp = body.value("eval_cp", 0);
-    input.cpLoss = body.value("cp_loss", 0);
-    input.movePoints = body.value("move_points", 0);
-    input.quality = body.value("quality", std::string());
-    input.uciMoves = body.value("uci_moves", std::string());
-    input.sanMoves = body.value("san_moves", std::string());
+    input.uciMoves = body.value("uci_moves", std::string(""));
+    input.sanMoves = body.value("san_moves", std::string(""));
     input.movesCount = body.value("moves_count", 0);
-    if (!sessionRepo->appendMove(userId, input)) {
-      resp.setStatus(400);
-      resp.setJsonContent(
-          R"({"success":false,"error":"Failed to log chess move"})");
-      return resp;
-    }
-    nlohmann::json payload = {{"success", true}};
+    chessRepo->appendMove(userId, input);
+    nlohmann::json payload = {{"success", true},
+                              {"data", nlohmann::json::object()}};
     resp.setStatus(200);
     resp.setJsonContent(payload.dump());
     return resp;
@@ -98,36 +88,37 @@ ChessSessionController::handleRecordMove(const StringHttpRequest &req) {
 }
 
 StringHttpResponse
-ChessSessionController::handleActiveSession(const StringHttpRequest &req) {
+ChessSessionController::handleGetActive(const StringHttpRequest &req) {
   StringHttpResponse resp;
   try {
     int64_t userId = std::stoll(req.getParam("auth_user_id", "0"));
+    nlohmann::json active = chessRepo->getActiveSession(userId);
     nlohmann::json payload = {
         {"success", true},
-        {"data", {{"session", sessionRepo->getActiveSession(userId)}}}};
+        {"data",
+         {{"session", active},
+          {"ratings", ratingRepo->getRatingsJson(userId)}}}};
     resp.setStatus(200);
     resp.setJsonContent(payload.dump());
     return resp;
   } catch (...) {
     resp.setStatus(400);
     resp.setJsonContent(
-        R"({"success":false,"error":"Failed to check active session"})");
+        R"({"success":false,"error":"Failed to load active session"})");
     return resp;
   }
 }
 
 StringHttpResponse
-ChessSessionController::handleAbandonSession(const StringHttpRequest &req) {
+ChessSessionController::handleSessionAbandon(const StringHttpRequest &req) {
   StringHttpResponse resp;
   try {
     int64_t userId = std::stoll(req.getParam("auth_user_id", "0"));
-    int64_t sessionId = 0;
-    if (!req.getBodyString().empty()) {
-      auto body = nlohmann::json::parse(req.getBodyString());
-      sessionId = body.value("session_id", int64_t{0});
-    }
-    sessionRepo->abandonSession(userId, sessionId);
-    nlohmann::json payload = {{"success", true}};
+    auto body = nlohmann::json::parse(req.getBodyString());
+    int64_t sessionId = body.value("session_id", int64_t{0});
+    chessRepo->abandonSession(userId, sessionId);
+    nlohmann::json payload = {{"success", true},
+                              {"data", nlohmann::json::object()}};
     resp.setStatus(200);
     resp.setJsonContent(payload.dump());
     return resp;
@@ -145,19 +136,31 @@ ChessSessionController::handleSaveGame(const StringHttpRequest &req) {
     int64_t userId = std::stoll(req.getParam("auth_user_id", "0"));
     auto body = nlohmann::json::parse(req.getBodyString());
     int64_t sessionId = body.value("session_id", int64_t{0});
-    std::string result = body.value("result", std::string());
+    int level = body.value("level", 1);
+    std::string result = body.value("result", std::string("DRAW"));
     int64_t score = body.value("score", int64_t{0});
     int movesCount = body.value("moves_count", 0);
-    std::string uciMoves = body.value("uci_moves", std::string());
-    std::string sanMoves = body.value("san_moves", std::string());
-    if (!sessionRepo->finishSession(userId, sessionId, result, score,
-                                    movesCount, uciMoves, sanMoves)) {
-      resp.setStatus(400);
-      resp.setJsonContent(
-          R"({"success":false,"error":"Invalid chess game payload"})");
-      return resp;
+    std::string uciMoves = body.value("uci_moves", std::string(""));
+    std::string sanMoves = body.value("san_moves", std::string(""));
+    chessRepo->finishSession(userId, sessionId, result, score, movesCount,
+                             uciMoves, sanMoves);
+    RatingChangeResult ratingChange;
+    if (level >= 1) {
+      ChessLevelConfig cfg = ChessLevelProvider::getConfig(level);
+      double actual = result == "WIN" ? 1.0 : (result == "LOSS" ? 0.0 : 0.5);
+      ratingChange = ratingRepo->updateBotRating(userId, cfg.approxElo, actual);
+    } else {
+      UserChessRatings r = ratingRepo->getRatings(userId);
+      ratingChange.newRating = r.botElo;
+      ratingChange.delta = 0;
+      ratingChange.allRatings = r;
     }
-    nlohmann::json payload = {{"success", true}};
+    nlohmann::json payload = {
+        {"success", true},
+        {"data",
+         {{"bot_elo", ratingChange.newRating},
+          {"rating_delta", ratingChange.delta},
+          {"ratings", ratingRepo->getRatingsJson(userId)}}}};
     resp.setStatus(200);
     resp.setJsonContent(payload.dump());
     return resp;
@@ -169,15 +172,18 @@ ChessSessionController::handleSaveGame(const StringHttpRequest &req) {
 }
 
 StringHttpResponse
-ChessSessionController::handleListGames(const StringHttpRequest &req) {
+ChessSessionController::handleGetGames(const StringHttpRequest &req) {
   StringHttpResponse resp;
   try {
     int64_t userId = std::stoll(req.getParam("auth_user_id", "0"));
+    nlohmann::json games = chessRepo->getUserChessGames(userId, 40);
+    nlohmann::json stats = chessRepo->getUserChessStats(userId);
     nlohmann::json payload = {
         {"success", true},
         {"data",
-         {{"games", sessionRepo->getUserChessGames(userId, 30)},
-          {"stats", sessionRepo->getUserChessStats(userId)}}}};
+         {{"games", games},
+          {"stats", stats},
+          {"ratings", ratingRepo->getRatingsJson(userId)}}}};
     resp.setStatus(200);
     resp.setJsonContent(payload.dump());
     return resp;
@@ -190,20 +196,20 @@ ChessSessionController::handleListGames(const StringHttpRequest &req) {
 }
 
 StringHttpResponse
-ChessSessionController::handleChessStats(const StringHttpRequest &req) {
+ChessSessionController::handleGetRatings(const StringHttpRequest &req) {
   StringHttpResponse resp;
   try {
     int64_t userId = std::stoll(req.getParam("auth_user_id", "0"));
     nlohmann::json payload = {
         {"success", true},
-        {"data", {{"stats", sessionRepo->getUserChessStats(userId)}}}};
+        {"data", {{"ratings", ratingRepo->getRatingsJson(userId)}}}};
     resp.setStatus(200);
     resp.setJsonContent(payload.dump());
     return resp;
   } catch (...) {
     resp.setStatus(400);
     resp.setJsonContent(
-        R"({"success":false,"error":"Failed to load chess stats"})");
+        R"({"success":false,"error":"Failed to load ratings"})");
     return resp;
   }
 }

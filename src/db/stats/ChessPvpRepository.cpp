@@ -298,22 +298,23 @@ nlohmann::json ChessPvpRepository::submitMove(int64_t userId, int64_t matchId,
   return fetchMatchLocked(handle, matchId);
 }
 
-bool ChessPvpRepository::resignMatch(int64_t userId, int64_t matchId) {
+nlohmann::json ChessPvpRepository::resignMatch(int64_t userId,
+                                               int64_t matchId) {
   auto guard = db->lock();
   sqlite3 *handle = db->handle();
   if (!handle || userId <= 0 || matchId <= 0) {
-    return false;
+    return nullptr;
   }
   SqliteStatement sel(
       handle,
       "SELECT white_user_id, black_user_id, uci_moves, san_moves, status "
       "FROM chess_pvp_matches WHERE id = ? LIMIT 1;");
   if (!sel.isValid()) {
-    return false;
+    return nullptr;
   }
   sel.bind(1, matchId);
   if (!sel.step()) {
-    return false;
+    return nullptr;
   }
   int64_t whiteUserId = sel.getInt64(0);
   int64_t blackUserId = sel.getInt64(1);
@@ -321,7 +322,7 @@ bool ChessPvpRepository::resignMatch(int64_t userId, int64_t matchId) {
   std::string sanMoves = sel.getText(3);
   std::string status = sel.getText(4);
   if (status != "ACTIVE" || (userId != whiteUserId && userId != blackUserId)) {
-    return false;
+    return nullptr;
   }
   std::string winnerColor = userId == whiteUserId ? "b" : "w";
   SqliteStatement upd(handle, "UPDATE chess_pvp_matches SET "
@@ -329,16 +330,16 @@ bool ChessPvpRepository::resignMatch(int64_t userId, int64_t matchId) {
                               "updated_at = CURRENT_TIMESTAMP "
                               "WHERE id = ?;");
   if (!upd.isValid()) {
-    return false;
+    return nullptr;
   }
   upd.bind(1, winnerColor);
   upd.bind(2, matchId);
   if (upd.stepResult() != SQLITE_DONE) {
-    return false;
+    return nullptr;
   }
   recordFinishedGamesLocked(handle, whiteUserId, blackUserId, winnerColor,
                             uciMoves, sanMoves);
-  return true;
+  return fetchMatchLocked(handle, matchId);
 }
 
 nlohmann::json ChessPvpRepository::fetchMatchLocked(sqlite3 *handle,

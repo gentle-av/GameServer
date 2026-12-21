@@ -1,22 +1,24 @@
 #pragma once
 
+#include "db/stats/ChessRatingRepository.h"
 #include "db/stats/ChessSessionRepository.h"
 #include <html-server/app/App.h>
 #include <memory>
 
 class ChessSessionController {
 public:
-  explicit ChessSessionController(
-      std::shared_ptr<ChessSessionRepository> sessionRepo);
+  ChessSessionController(std::shared_ptr<ChessSessionRepository> chessRepo,
+                         std::shared_ptr<ChessRatingRepository> ratingRepo);
   void registerRoutes(App &app);
 
 private:
-  StringHttpResponse handleStartSession(const StringHttpRequest &req);
-  StringHttpResponse handleRecordMove(const StringHttpRequest &req);
-  StringHttpResponse handleActiveSession(const StringHttpRequest &req);
-  StringHttpResponse handleAbandonSession(const StringHttpRequest &req);
+  StringHttpResponse handleSessionStart(const StringHttpRequest &req);
+  StringHttpResponse handleSessionMove(const StringHttpRequest &req);
+  StringHttpResponse handleGetActive(const StringHttpRequest &req);
+  StringHttpResponse handleSessionAbandon(const StringHttpRequest &req);
   StringHttpResponse handleSaveGame(const StringHttpRequest &req);
-  StringHttpResponse handleListGames(const StringHttpRequest &req);
-  StringHttpResponse handleChessStats(const StringHttpRequest &req);
-  std::shared_ptr<ChessSessionRepository> sessionRepo;
+  StringHttpResponse handleGetGames(const StringHttpRequest &req);
+  StringHttpResponse handleGetRatings(const StringHttpRequest &req);
+  std::shared_ptr<ChessSessionRepository> chessRepo;
+  std::shared_ptr<ChessRatingRepository> ratingRepo;
 };

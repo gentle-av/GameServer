@@ -19,7 +19,7 @@ public:
   submitMove(int64_t userId, int64_t matchId, const std::string &uciMoves,
              const std::string &sanMoves, const std::string &nextTurn,
              const std::string &finishedResult, std::string &errorOut);
-  bool resignMatch(int64_t userId, int64_t matchId);
+  nlohmann::json resignMatch(int64_t userId, int64_t matchId);
 
 private:
   nlohmann::json fetchMatchLocked(sqlite3 *handle, int64_t matchId);

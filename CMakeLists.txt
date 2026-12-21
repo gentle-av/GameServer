@@ -42,6 +42,7 @@ add_library(GameServerDb SHARED
     ./src/db/stats/ChessSessionRepository.cpp
     ./src/db/stats/ChessPvpRepository.cpp
     ./src/db/stats/ChessPuzzleRepository.cpp
+    ./src/db/stats/ChessRatingRepository.cpp
 )
 
 target_include_directories(GameServerDb PUBLIC

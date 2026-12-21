@@ -164,7 +164,14 @@ bool DatabaseConnection::initSchema() {
       "UNIQUE(user_id, source_game_id, ply)"
       ");"
       "CREATE INDEX IF NOT EXISTS idx_chess_puzzles_user_phase ON "
-      "chess_puzzles(user_id, phase, solved_count ASC, id DESC);";
+      "chess_puzzles(user_id, phase, solved_count ASC, id DESC);"
+      "CREATE TABLE IF NOT EXISTS user_chess_ratings ("
+      "user_id INTEGER PRIMARY KEY, "
+      "bot_elo INTEGER NOT NULL DEFAULT 800, "
+      "pvp_elo INTEGER NOT NULL DEFAULT 800, "
+      "puzzle_elo INTEGER NOT NULL DEFAULT 800, "
+      "updated_at DATETIME DEFAULT CURRENT_TIMESTAMP"
+      ");";
   char *errMsg = nullptr;
   int rc = sqlite3_exec(db, sql, nullptr, nullptr, &errMsg);
   if (errMsg) {

@@ -5,8 +5,10 @@
 
 ChessPuzzleController::ChessPuzzleController(
     std::shared_ptr<ChessPuzzleRepository> puzzleRepo,
-    std::shared_ptr<ChessPuzzleGenerator> generator)
-    : puzzleRepo(std::move(puzzleRepo)), generator(std::move(generator)) {}
+    std::shared_ptr<ChessPuzzleGenerator> generator,
+    std::shared_ptr<ChessRatingRepository> ratingRepo)
+    : puzzleRepo(std::move(puzzleRepo)), generator(std::move(generator)),
+      ratingRepo(std::move(ratingRepo)) {}
 
 void ChessPuzzleController::registerRoutes(App &app) {
   app.post("/api/chess/puzzles/generate", [this](const StringHttpRequest &req) {
@@ -25,18 +27,21 @@ ChessPuzzleController::handleGenerate(const StringHttpRequest &req) {
   StringHttpResponse resp;
   try {
     int64_t userId = std::stoll(req.getParam("auth_user_id", "0"));
-    auto games = puzzleRepo->getGamesForScan(userId, 12);
+    auto games = puzzleRepo->getGamesWithMistakes(userId, 5);
     int createdTotal = 0;
     for (const auto &game : games) {
-      auto candidates = generator->extractFromGame(
-          game.id, game.level, game.playerColor, game.uciMoves, 4);
+      auto candidates = generator->extractFromMistakes(
+          game.gameId, game.level, game.playerColor, game.uciMoves,
+          game.mistakePlies, 4);
       createdTotal += puzzleRepo->saveGeneratedPuzzles(userId, candidates);
     }
-    nlohmann::json payload = {{"success", true},
-                              {"data",
-                               {{"scanned_games", games.size()},
-                                {"created", createdTotal},
-                                {"summary", puzzleRepo->getSummary(userId)}}}};
+    nlohmann::json payload = {
+        {"success", true},
+        {"data",
+         {{"scanned_games", games.size()},
+          {"created", createdTotal},
+          {"summary", puzzleRepo->getSummary(userId)},
+          {"ratings", ratingRepo->getRatingsJson(userId)}}}};
     resp.setStatus(200);
     resp.setJsonContent(payload.dump());
     return resp;
@@ -56,19 +61,12 @@ ChessPuzzleController::handleNext(const StringHttpRequest &req) {
     std::string phase = req.getQuery("phase", "ALL");
     int64_t excludeId = std::stoll(req.getQuery("exclude_id", "0"));
     nlohmann::json puzzle = puzzleRepo->getNextPuzzle(userId, phase, excludeId);
-    if (puzzle.is_null()) {
-      auto games = puzzleRepo->getGamesForScan(userId, 8);
-      for (const auto &game : games) {
-        auto candidates = generator->extractFromGame(
-            game.id, game.level, game.playerColor, game.uciMoves, 4);
-        puzzleRepo->saveGeneratedPuzzles(userId, candidates);
-      }
-      puzzle = puzzleRepo->getNextPuzzle(userId, phase, excludeId);
-    }
     nlohmann::json payload = {
         {"success", true},
         {"data",
-         {{"puzzle", puzzle}, {"summary", puzzleRepo->getSummary(userId)}}}};
+         {{"puzzle", puzzle},
+          {"summary", puzzleRepo->getSummary(userId)},
+          {"ratings", ratingRepo->getRatingsJson(userId)}}}};
     resp.setStatus(200);
     resp.setJsonContent(payload.dump());
     return resp;
@@ -87,10 +85,17 @@ ChessPuzzleController::handleAttempt(const StringHttpRequest &req) {
     auto body = nlohmann::json::parse(req.getBodyString());
     int64_t puzzleId = body.value("puzzle_id", int64_t{0});
     bool solved = body.value("solved", false);
+    int puzzleRating = puzzleRepo->getPuzzleRating(userId, puzzleId);
     puzzleRepo->recordAttempt(userId, puzzleId, solved);
+    RatingChangeResult ratingRes =
+        ratingRepo->updatePuzzleRating(userId, puzzleRating, solved);
     nlohmann::json payload = {
         {"success", true},
-        {"data", {{"summary", puzzleRepo->getSummary(userId)}}}};
+        {"data",
+         {{"summary", puzzleRepo->getSummary(userId)},
+          {"puzzle_elo", ratingRes.newRating},
+          {"rating_delta", ratingRes.delta},
+          {"ratings", ratingRepo->getRatingsJson(userId)}}}};
     resp.setStatus(200);
     resp.setJsonContent(payload.dump());
     return resp;
@@ -108,7 +113,9 @@ ChessPuzzleController::handleSummary(const StringHttpRequest &req) {
     int64_t userId = std::stoll(req.getParam("auth_user_id", "0"));
     nlohmann::json payload = {
         {"success", true},
-        {"data", {{"summary", puzzleRepo->getSummary(userId)}}}};
+        {"data",
+         {{"summary", puzzleRepo->getSummary(userId)},
+          {"ratings", ratingRepo->getRatingsJson(userId)}}}};
     resp.setStatus(200);
     resp.setJsonContent(payload.dump());
     return resp;

@@ -1,26 +1,37 @@
 #include "db/stats/ChessPuzzleRepository.h"
 #include "db/core/SqliteStatement.h"
+#include <algorithm>
+#include <sstream>
 #include <utility>
 
 ChessPuzzleRepository::ChessPuzzleRepository(
     std::shared_ptr<DatabaseConnection> db)
     : db(std::move(db)) {}
 
-std::vector<StoredChessGameRow>
-ChessPuzzleRepository::getGamesForScan(int64_t userId, int limit) {
-  std::vector<StoredChessGameRow> rows;
+std::vector<MistakeGameEntry>
+ChessPuzzleRepository::getGamesWithMistakes(int64_t userId, int limit) {
+  std::vector<MistakeGameEntry> rows;
   auto guard = db->lock();
   sqlite3 *handle = db->handle();
   if (!handle || userId <= 0) {
     return rows;
   }
-  SqliteStatement stmt(
-      handle,
-      "SELECT id, level, player_color, uci_moves FROM chess_games "
-      "WHERE user_id = ? AND moves_count >= 4 "
-      "AND id NOT IN (SELECT DISTINCT source_game_id FROM chess_puzzles WHERE "
-      "user_id = ?) "
-      "ORDER BY id DESC LIMIT ?;");
+  SqliteStatement stmt(handle,
+                       "SELECT g.id, g.level, g.player_color, g.uci_moves, "
+                       "GROUP_CONCAT(m.ply, ',') "
+                       "FROM chess_games g "
+                       "JOIN chess_move_logs m ON m.user_id = g.user_id "
+                       "AND m.side = g.player_color "
+                       "AND m.quality IN ('BLUNDER', 'MISTAKE', 'INACCURACY') "
+                       "AND m.is_analysis = 0 "
+                       "JOIN chess_sessions s ON s.id = m.session_id "
+                       "AND s.uci_moves = g.uci_moves "
+                       "WHERE g.user_id = ? AND g.moves_count >= 4 "
+                       "AND g.id NOT IN (SELECT DISTINCT source_game_id FROM "
+                       "chess_puzzles WHERE "
+                       "user_id = ?) "
+                       "GROUP BY g.id "
+                       "ORDER BY g.id DESC LIMIT ?;");
   if (!stmt.isValid()) {
     return rows;
   }
@@ -28,12 +39,29 @@ ChessPuzzleRepository::getGamesForScan(int64_t userId, int limit) {
   stmt.bind(2, userId);
   stmt.bind(3, static_cast<int64_t>(limit));
   while (stmt.step()) {
-    StoredChessGameRow row;
-    row.id = stmt.getInt64(0);
-    row.level = static_cast<int>(stmt.getInt64(1));
-    row.playerColor = stmt.getText(2);
-    row.uciMoves = stmt.getText(3);
-    rows.push_back(std::move(row));
+    MistakeGameEntry entry;
+    entry.gameId = stmt.getInt64(0);
+    entry.level = static_cast<int>(stmt.getInt64(1));
+    entry.playerColor = stmt.getText(2);
+    entry.uciMoves = stmt.getText(3);
+    std::string pliesCsv = stmt.getText(4);
+    std::istringstream pss(pliesCsv);
+    std::string part;
+    while (std::getline(pss, part, ',')) {
+      if (!part.empty()) {
+        int plyOneBased = std::stoi(part);
+        if (plyOneBased >= 5) {
+          entry.mistakePlies.push_back(plyOneBased - 1);
+        }
+      }
+    }
+    std::sort(entry.mistakePlies.begin(), entry.mistakePlies.end());
+    entry.mistakePlies.erase(
+        std::unique(entry.mistakePlies.begin(), entry.mistakePlies.end()),
+        entry.mistakePlies.end());
+    if (!entry.mistakePlies.empty()) {
+      rows.push_back(std::move(entry));
+    }
   }
   return rows;
 }
@@ -130,6 +158,24 @@ nlohmann::json ChessPuzzleRepository::getNextPuzzle(int64_t userId,
          {"solved_count", stmt.getInt64(9)},
          {"failed_count", stmt.getInt64(10)}};
   return out;
+}
+
+int ChessPuzzleRepository::getPuzzleRating(int64_t userId, int64_t puzzleId) {
+  auto guard = db->lock();
+  sqlite3 *handle = db->handle();
+  if (!handle || userId <= 0 || puzzleId <= 0) {
+    return 800;
+  }
+  SqliteStatement stmt(
+      handle, "SELECT rating FROM chess_puzzles WHERE id = ? AND user_id = ?;");
+  if (stmt.isValid()) {
+    stmt.bind(1, puzzleId);
+    stmt.bind(2, userId);
+    if (stmt.step()) {
+      return static_cast<int>(stmt.getInt64(0));
+    }
+  }
+  return 800;
 }
 
 bool ChessPuzzleRepository::recordAttempt(int64_t userId, int64_t puzzleId,

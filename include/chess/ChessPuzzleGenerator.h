@@ -23,17 +23,19 @@ class ChessPuzzleGenerator {
 public:
   explicit ChessPuzzleGenerator(std::shared_ptr<ChessEngine> engine);
   std::vector<GeneratedPuzzleCandidate>
-  extractFromGame(int64_t gameId, int level, const std::string &playerColor,
-                  const std::string &uciMovesStr, int maxPuzzles = 4) const;
+  extractFromMistakes(int64_t gameId, int level, const std::string &playerColor,
+                      const std::string &uciMovesStr,
+                      const std::vector<int> &mistakePlies,
+                      int maxPuzzles = 4) const;
 
 private:
   std::string detectGamePhase(const std::vector<std::string> &moves,
                               int ply) const;
   std::string buildThemeHint(const std::string &phase, int evalCp, int mateIn,
-                             int cpAdvantage) const;
+                             int playerMovesCount) const;
   std::string joinMoves(const std::vector<std::string> &moves,
                         size_t count) const;
   std::string joinSolution(const std::vector<std::string> &pv,
-                           size_t maxPlies) const;
+                           size_t targetPlies, int &outPlayerMoves) const;
   std::shared_ptr<ChessEngine> engine;
 };
