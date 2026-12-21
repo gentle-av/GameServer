@@ -1,10 +1,15 @@
 #include "chess/ChessEngine.h"
-#include "controllers/AuthController.h"
-#include "controllers/ChessController.h"
-#include "controllers/PresenceController.h"
-#include "controllers/StatsController.h"
-#include "db/StatsDatabase.h"
-#include "db/UserDatabase.h"
+#include "controllers/auth/AuthController.h"
+#include "controllers/auth/PresenceController.h"
+#include "controllers/chess/ChessEngineController.h"
+#include "controllers/chess/ChessPvpController.h"
+#include "controllers/chess/ChessSessionController.h"
+#include "controllers/stats/StatsController.h"
+#include "db/auth/UserRepository.h"
+#include "db/core/DatabaseConnection.h"
+#include "db/stats/ChessPvpRepository.h"
+#include "db/stats/ChessSessionRepository.h"
+#include "db/stats/GameStatsRepository.h"
 #include <atomic>
 #include <chrono>
 #include <csignal>
@@ -33,16 +38,16 @@ int main() {
     const char *homeEnv = std::getenv("HOME");
     std::string dbPath = std::string(homeEnv ? homeEnv : "/home/avr") +
                          "/.local/share/gameserver/users.db";
-    auto userDb = std::make_shared<UserDatabase>(dbPath);
-    if (!userDb->isOpen()) {
-      std::cerr << "Failed to open user database at " << dbPath << '\n';
+    auto dbConnection = std::make_shared<DatabaseConnection>(dbPath);
+    if (!dbConnection->isOpen()) {
+      std::cerr << "Failed to open database at " << dbPath << '\n';
       return 1;
     }
-    auto statsDb = std::make_shared<StatsDatabase>(dbPath);
-    if (!statsDb->isOpen()) {
-      std::cerr << "Failed to open stats database at " << dbPath << '\n';
-      return 1;
-    }
+    auto userRepo = std::make_shared<UserRepository>(dbConnection);
+    auto statsRepo = std::make_shared<GameStatsRepository>(dbConnection);
+    auto chessSessionRepo =
+        std::make_shared<ChessSessionRepository>(dbConnection);
+    auto chessPvpRepo = std::make_shared<ChessPvpRepository>(dbConnection);
     auto chessEngine = std::make_shared<ChessEngine>();
     auto presenceController = std::make_shared<PresenceController>();
     app = std::make_unique<App>();
@@ -50,13 +55,17 @@ int main() {
         .setDocumentRoot(staticDir)
         .setStaticDirectory(staticDir)
         .setIndexFile("index.html");
-    AuthController authController(userDb, presenceController);
+    AuthController authController(userRepo, presenceController);
     authController.registerRoutes(*app);
     presenceController->registerRoutes(*app);
-    StatsController statsController(statsDb);
+    StatsController statsController(statsRepo);
     statsController.registerRoutes(*app);
-    ChessController chessController(chessEngine, statsDb);
-    chessController.registerRoutes(*app);
+    ChessEngineController chessEngineController(chessEngine, chessSessionRepo);
+    chessEngineController.registerRoutes(*app);
+    ChessSessionController chessSessionController(chessSessionRepo);
+    chessSessionController.registerRoutes(*app);
+    ChessPvpController chessPvpController(chessPvpRepo);
+    chessPvpController.registerRoutes(*app);
     if (!app->start()) {
       std::cerr << "Failed to start Game Server on port " << port << '\n';
       return 1;

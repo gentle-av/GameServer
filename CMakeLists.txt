@@ -34,9 +34,13 @@ set(HTML_SERVER_LIBS
 )
 
 add_library(GameServerDb SHARED
-    ./src/db/SqliteStatement.cpp
-    ./src/db/UserDatabase.cpp
-    ./src/db/StatsDatabase.cpp
+    ./src/db/core/DatabaseConnection.cpp
+    ./src/db/core/SqliteStatement.cpp
+    ./src/db/auth/PasswordHasher.cpp
+    ./src/db/auth/UserRepository.cpp
+    ./src/db/stats/GameStatsRepository.cpp
+    ./src/db/stats/ChessSessionRepository.cpp
+    ./src/db/stats/ChessPvpRepository.cpp
 )
 
 target_include_directories(GameServerDb PUBLIC
@@ -52,6 +56,9 @@ target_link_libraries(GameServerDb PUBLIC
 )
 
 add_library(GameServerChess SHARED
+    ./src/chess/ChessLevelProvider.cpp
+    ./src/chess/UciProcessRunner.cpp
+    ./src/chess/UciOutputParser.cpp
     ./src/chess/ChessEngine.cpp
 )
 
@@ -60,10 +67,12 @@ target_include_directories(GameServerChess PUBLIC
 )
 
 add_library(GameServerControllers SHARED
-    ./src/controllers/PresenceController.cpp
-    ./src/controllers/AuthController.cpp
-    ./src/controllers/StatsController.cpp
-    ./src/controllers/ChessController.cpp
+    ./src/controllers/auth/PresenceController.cpp
+    ./src/controllers/auth/AuthController.cpp
+    ./src/controllers/stats/StatsController.cpp
+    ./src/controllers/chess/ChessEngineController.cpp
+    ./src/controllers/chess/ChessSessionController.cpp
+    ./src/controllers/chess/ChessPvpController.cpp
 )
 
 target_include_directories(GameServerControllers PUBLIC
