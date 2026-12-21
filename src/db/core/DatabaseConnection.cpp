@@ -144,7 +144,27 @@ bool DatabaseConnection::initSchema() {
       "updated_at DATETIME DEFAULT CURRENT_TIMESTAMP"
       ");"
       "CREATE INDEX IF NOT EXISTS idx_chess_pvp_matches_users ON "
-      "chess_pvp_matches(status, white_user_id, black_user_id, id DESC);";
+      "chess_pvp_matches(status, white_user_id, black_user_id, id DESC);"
+      "CREATE TABLE IF NOT EXISTS chess_puzzles ("
+      "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+      "user_id INTEGER NOT NULL, "
+      "source_game_id INTEGER NOT NULL DEFAULT 0, "
+      "ply INTEGER NOT NULL DEFAULT 0, "
+      "phase TEXT NOT NULL DEFAULT 'MIDDLEGAME', "
+      "player_color TEXT NOT NULL DEFAULT 'w', "
+      "initial_uci_moves TEXT NOT NULL, "
+      "solution_uci TEXT NOT NULL, "
+      "theme_hint TEXT NOT NULL DEFAULT '', "
+      "eval_cp INTEGER NOT NULL DEFAULT 0, "
+      "cp_advantage INTEGER NOT NULL DEFAULT 0, "
+      "rating INTEGER NOT NULL DEFAULT 800, "
+      "solved_count INTEGER NOT NULL DEFAULT 0, "
+      "failed_count INTEGER NOT NULL DEFAULT 0, "
+      "created_at DATETIME DEFAULT CURRENT_TIMESTAMP, "
+      "UNIQUE(user_id, source_game_id, ply)"
+      ");"
+      "CREATE INDEX IF NOT EXISTS idx_chess_puzzles_user_phase ON "
+      "chess_puzzles(user_id, phase, solved_count ASC, id DESC);";
   char *errMsg = nullptr;
   int rc = sqlite3_exec(db, sql, nullptr, nullptr, &errMsg);
   if (errMsg) {

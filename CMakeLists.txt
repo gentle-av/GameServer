@@ -41,6 +41,7 @@ add_library(GameServerDb SHARED
     ./src/db/stats/GameStatsRepository.cpp
     ./src/db/stats/ChessSessionRepository.cpp
     ./src/db/stats/ChessPvpRepository.cpp
+    ./src/db/stats/ChessPuzzleRepository.cpp
 )
 
 target_include_directories(GameServerDb PUBLIC
@@ -60,6 +61,7 @@ add_library(GameServerChess SHARED
     ./src/chess/UciProcessRunner.cpp
     ./src/chess/UciOutputParser.cpp
     ./src/chess/ChessEngine.cpp
+    ./src/chess/ChessPuzzleGenerator.cpp
 )
 
 target_include_directories(GameServerChess PUBLIC
@@ -73,6 +75,7 @@ add_library(GameServerControllers SHARED
     ./src/controllers/chess/ChessEngineController.cpp
     ./src/controllers/chess/ChessSessionController.cpp
     ./src/controllers/chess/ChessPvpController.cpp
+    ./src/controllers/chess/ChessPuzzleController.cpp
 )
 
 target_include_directories(GameServerControllers PUBLIC

@@ -1,12 +1,15 @@
 #include "chess/ChessEngine.h"
+#include "chess/ChessPuzzleGenerator.h"
 #include "controllers/auth/AuthController.h"
 #include "controllers/auth/PresenceController.h"
 #include "controllers/chess/ChessEngineController.h"
+#include "controllers/chess/ChessPuzzleController.h"
 #include "controllers/chess/ChessPvpController.h"
 #include "controllers/chess/ChessSessionController.h"
 #include "controllers/stats/StatsController.h"
 #include "db/auth/UserRepository.h"
 #include "db/core/DatabaseConnection.h"
+#include "db/stats/ChessPuzzleRepository.h"
 #include "db/stats/ChessPvpRepository.h"
 #include "db/stats/ChessSessionRepository.h"
 #include "db/stats/GameStatsRepository.h"
@@ -48,7 +51,11 @@ int main() {
     auto chessSessionRepo =
         std::make_shared<ChessSessionRepository>(dbConnection);
     auto chessPvpRepo = std::make_shared<ChessPvpRepository>(dbConnection);
+    auto chessPuzzleRepo =
+        std::make_shared<ChessPuzzleRepository>(dbConnection);
     auto chessEngine = std::make_shared<ChessEngine>();
+    auto chessPuzzleGenerator =
+        std::make_shared<ChessPuzzleGenerator>(chessEngine);
     auto presenceController = std::make_shared<PresenceController>();
     app = std::make_unique<App>();
     app->setPort(port)
@@ -66,6 +73,9 @@ int main() {
     chessSessionController.registerRoutes(*app);
     ChessPvpController chessPvpController(chessPvpRepo);
     chessPvpController.registerRoutes(*app);
+    ChessPuzzleController chessPuzzleController(chessPuzzleRepo,
+                                                chessPuzzleGenerator);
+    chessPuzzleController.registerRoutes(*app);
     if (!app->start()) {
       std::cerr << "Failed to start Game Server on port " << port << '\n';
       return 1;
