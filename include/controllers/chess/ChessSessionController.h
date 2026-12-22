@@ -14,6 +14,7 @@ public:
 private:
   StringHttpResponse handleSessionStart(const StringHttpRequest &req);
   StringHttpResponse handleSessionMove(const StringHttpRequest &req);
+  StringHttpResponse handleSessionHint(const StringHttpRequest &req);
   StringHttpResponse handleGetActive(const StringHttpRequest &req);
   StringHttpResponse handleSessionAbandon(const StringHttpRequest &req);
   StringHttpResponse handleSaveGame(const StringHttpRequest &req);

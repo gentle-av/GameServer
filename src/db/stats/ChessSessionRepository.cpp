@@ -79,14 +79,12 @@ bool ChessSessionRepository::appendMove(int64_t userId,
     SqliteStatement updAnalysis(handle, "UPDATE chess_sessions SET "
                                         "analysis_moves = analysis_moves + 1, "
                                         "total_think_ms = total_think_ms + ?, "
-                                        "hints_used = hints_used + ?, "
                                         "updated_at = CURRENT_TIMESTAMP "
                                         "WHERE id = ? AND user_id = ?;");
     if (updAnalysis.isValid()) {
       updAnalysis.bind(1, input.thinkTimeMs > 0 ? input.thinkTimeMs : 0);
-      updAnalysis.bind(2, static_cast<int64_t>(input.hintUsed ? 1 : 0));
-      updAnalysis.bind(3, input.sessionId);
-      updAnalysis.bind(4, userId);
+      updAnalysis.bind(2, input.sessionId);
+      updAnalysis.bind(3, userId);
       updAnalysis.stepResult();
     }
     return true;
@@ -97,7 +95,6 @@ bool ChessSessionRepository::appendMove(int64_t userId,
                                      "moves_count = ?, "
                                      "move_score = MAX(0, move_score + ?), "
                                      "total_think_ms = total_think_ms + ?, "
-                                     "hints_used = hints_used + ?, "
                                      "updated_at = CURRENT_TIMESTAMP "
                                      "WHERE id = ? AND user_id = ?;");
   if (!updSession.isValid()) {
@@ -108,10 +105,72 @@ bool ChessSessionRepository::appendMove(int64_t userId,
   updSession.bind(3, static_cast<int64_t>(input.movesCount));
   updSession.bind(4, static_cast<int64_t>(input.movePoints));
   updSession.bind(5, input.thinkTimeMs > 0 ? input.thinkTimeMs : 0);
-  updSession.bind(6, static_cast<int64_t>(input.hintUsed ? 1 : 0));
-  updSession.bind(7, input.sessionId);
-  updSession.bind(8, userId);
+  updSession.bind(6, input.sessionId);
+  updSession.bind(7, userId);
   return updSession.stepResult() == SQLITE_DONE;
+}
+
+ChessHintLogResult
+ChessSessionRepository::logHintRequest(int64_t userId,
+                                       const ChessHintLogInput &input) {
+  ChessHintLogResult res;
+  int limit = input.maxHints > 0 ? input.maxHints : 3;
+  if (userId <= 0 || input.sessionId <= 0) {
+    res.allowed = true;
+    res.hintsUsed = 0;
+    res.hintsRemaining = limit;
+    return res;
+  }
+  auto guard = db->lock();
+  sqlite3 *handle = db->handle();
+  if (!handle) {
+    return res;
+  }
+  SqliteStatement readStmt(
+      handle,
+      "SELECT hints_used FROM chess_sessions WHERE id = ? AND user_id = ?;");
+  if (!readStmt.isValid()) {
+    return res;
+  }
+  readStmt.bind(1, input.sessionId);
+  readStmt.bind(2, userId);
+  int used = 0;
+  if (readStmt.step()) {
+    used = static_cast<int>(readStmt.getInt64(0));
+  }
+  if (used >= limit) {
+    res.allowed = false;
+    res.hintsUsed = used;
+    res.hintsRemaining = 0;
+    return res;
+  }
+  SqliteStatement insStmt(
+      handle,
+      "INSERT INTO chess_hint_logs (session_id, user_id, ply, side, advice) "
+      "VALUES (?, ?, ?, ?, ?);");
+  if (insStmt.isValid()) {
+    insStmt.bind(1, input.sessionId);
+    insStmt.bind(2, userId);
+    insStmt.bind(3, static_cast<int64_t>(input.ply));
+    insStmt.bind(4, input.side == "b" ? "b" : "w");
+    insStmt.bind(5, input.advice);
+    insStmt.stepResult();
+  }
+  int nextUsed = used + 1;
+  SqliteStatement updStmt(handle, "UPDATE chess_sessions SET "
+                                  "hints_used = ?, "
+                                  "updated_at = CURRENT_TIMESTAMP "
+                                  "WHERE id = ? AND user_id = ?;");
+  if (updStmt.isValid()) {
+    updStmt.bind(1, static_cast<int64_t>(nextUsed));
+    updStmt.bind(2, input.sessionId);
+    updStmt.bind(3, userId);
+    updStmt.stepResult();
+  }
+  res.allowed = true;
+  res.hintsUsed = nextUsed;
+  res.hintsRemaining = std::max(0, limit - nextUsed);
+  return res;
 }
 
 bool ChessSessionRepository::updateMoveEval(int64_t userId, int64_t sessionId,

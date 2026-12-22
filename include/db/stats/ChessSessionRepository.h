@@ -24,12 +24,28 @@ struct ChessMoveLogInput {
   int movesCount = 0;
 };
 
+struct ChessHintLogInput {
+  int64_t sessionId = 0;
+  int ply = 0;
+  std::string side = "w";
+  std::string advice;
+  int maxHints = 3;
+};
+
+struct ChessHintLogResult {
+  bool allowed = false;
+  int hintsUsed = 0;
+  int hintsRemaining = 0;
+};
+
 class ChessSessionRepository {
 public:
   explicit ChessSessionRepository(std::shared_ptr<DatabaseConnection> db);
   int64_t startSession(int64_t userId, int level,
                        const std::string &playerColor);
   bool appendMove(int64_t userId, const ChessMoveLogInput &input);
+  ChessHintLogResult logHintRequest(int64_t userId,
+                                    const ChessHintLogInput &input);
   bool updateMoveEval(int64_t userId, int64_t sessionId, int ply, int evalCp,
                       int cpLoss, int movePoints, const std::string &quality);
   bool finishSession(int64_t userId, int64_t sessionId,

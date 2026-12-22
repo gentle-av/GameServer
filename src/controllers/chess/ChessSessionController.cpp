@@ -16,6 +16,9 @@ void ChessSessionController::registerRoutes(App &app) {
   app.post("/api/chess/session/move", [this](const StringHttpRequest &req) {
     return handleSessionMove(req);
   });
+  app.post("/api/chess/session/hint", [this](const StringHttpRequest &req) {
+    return handleSessionHint(req);
+  });
   app.get("/api/chess/active", [this](const StringHttpRequest &req) {
     return handleGetActive(req);
   });
@@ -30,6 +33,34 @@ void ChessSessionController::registerRoutes(App &app) {
   app.get("/api/chess/ratings", [this](const StringHttpRequest &req) {
     return handleGetRatings(req);
   });
+}
+
+StringHttpResponse
+ChessSessionController::handleSessionHint(const StringHttpRequest &req) {
+  StringHttpResponse resp;
+  try {
+    int64_t userId = std::stoll(req.getParam("auth_user_id", "0"));
+    auto body = nlohmann::json::parse(req.getBodyString());
+    ChessHintLogInput input;
+    input.sessionId = body.value("session_id", int64_t{0});
+    input.ply = body.value("ply", 0);
+    input.side = body.value("side", std::string("w"));
+    input.advice = body.value("advice", std::string(""));
+    input.maxHints = body.value("max_hints", 3);
+    ChessHintLogResult logRes = chessRepo->logHintRequest(userId, input);
+    nlohmann::json payload = {{"success", true},
+                              {"data",
+                               {{"allowed", logRes.allowed},
+                                {"hints_used", logRes.hintsUsed},
+                                {"hints_remaining", logRes.hintsRemaining}}}};
+    resp.setStatus(200);
+    resp.setJsonContent(payload.dump());
+    return resp;
+  } catch (...) {
+    resp.setStatus(400);
+    resp.setJsonContent(R"({"success":false,"error":"Invalid JSON"})");
+    return resp;
+  }
 }
 
 StringHttpResponse

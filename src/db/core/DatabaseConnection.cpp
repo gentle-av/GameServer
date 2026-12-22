@@ -171,7 +171,18 @@ bool DatabaseConnection::initSchema() {
       "pvp_elo INTEGER NOT NULL DEFAULT 800, "
       "puzzle_elo INTEGER NOT NULL DEFAULT 800, "
       "updated_at DATETIME DEFAULT CURRENT_TIMESTAMP"
-      ");";
+      ");"
+      "CREATE TABLE IF NOT EXISTS chess_hint_logs ("
+      "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+      "session_id INTEGER NOT NULL, "
+      "user_id INTEGER NOT NULL, "
+      "ply INTEGER NOT NULL DEFAULT 0, "
+      "side TEXT NOT NULL DEFAULT 'w', "
+      "advice TEXT NOT NULL DEFAULT '', "
+      "created_at DATETIME DEFAULT CURRENT_TIMESTAMP"
+      ");"
+      "CREATE INDEX IF NOT EXISTS idx_chess_hint_logs_session ON "
+      "chess_hint_logs(user_id, session_id);";
   char *errMsg = nullptr;
   int rc = sqlite3_exec(db, sql, nullptr, nullptr, &errMsg);
   if (errMsg) {
