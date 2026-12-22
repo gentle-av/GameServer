@@ -1,74 +1,32 @@
 #include "db/stats/ChessPuzzleRepository.h"
 #include "db/core/SqliteStatement.h"
-#include <algorithm>
-#include <sstream>
 #include <utility>
 
 ChessPuzzleRepository::ChessPuzzleRepository(
     std::shared_ptr<DatabaseConnection> db)
     : db(std::move(db)) {}
 
-std::vector<MistakeGameEntry>
-ChessPuzzleRepository::getGamesWithMistakes(int64_t userId, int limit) {
-  std::vector<MistakeGameEntry> rows;
+int ChessPuzzleRepository::countByCategory(const std::string &category) {
   auto guard = db->lock();
   sqlite3 *handle = db->handle();
-  if (!handle || userId <= 0) {
-    return rows;
+  if (!handle) {
+    return 0;
   }
-  SqliteStatement stmt(handle,
-                       "SELECT g.id, g.level, g.player_color, g.uci_moves, "
-                       "GROUP_CONCAT(m.ply, ',') "
-                       "FROM chess_games g "
-                       "JOIN chess_move_logs m ON m.user_id = g.user_id "
-                       "AND m.side = g.player_color "
-                       "AND m.quality IN ('BLUNDER', 'MISTAKE', 'INACCURACY') "
-                       "AND m.is_analysis = 0 "
-                       "JOIN chess_sessions s ON s.id = m.session_id "
-                       "AND s.uci_moves = g.uci_moves "
-                       "WHERE g.user_id = ? AND g.moves_count >= 4 "
-                       "AND g.id NOT IN (SELECT DISTINCT source_game_id FROM "
-                       "chess_puzzles WHERE "
-                       "user_id = ?) "
-                       "GROUP BY g.id "
-                       "ORDER BY g.id DESC LIMIT ?;");
+  SqliteStatement stmt(
+      handle, "SELECT COUNT(*) FROM chess_puzzle_bank WHERE category = ?;");
   if (!stmt.isValid()) {
-    return rows;
+    return 0;
   }
-  stmt.bind(1, userId);
-  stmt.bind(2, userId);
-  stmt.bind(3, static_cast<int64_t>(limit));
-  while (stmt.step()) {
-    MistakeGameEntry entry;
-    entry.gameId = stmt.getInt64(0);
-    entry.level = static_cast<int>(stmt.getInt64(1));
-    entry.playerColor = stmt.getText(2);
-    entry.uciMoves = stmt.getText(3);
-    std::string pliesCsv = stmt.getText(4);
-    std::istringstream pss(pliesCsv);
-    std::string part;
-    while (std::getline(pss, part, ',')) {
-      if (!part.empty()) {
-        int plyOneBased = std::stoi(part);
-        if (plyOneBased >= 5) {
-          entry.mistakePlies.push_back(plyOneBased - 1);
-        }
-      }
-    }
-    std::sort(entry.mistakePlies.begin(), entry.mistakePlies.end());
-    entry.mistakePlies.erase(
-        std::unique(entry.mistakePlies.begin(), entry.mistakePlies.end()),
-        entry.mistakePlies.end());
-    if (!entry.mistakePlies.empty()) {
-      rows.push_back(std::move(entry));
-    }
+  stmt.bind(1, category);
+  if (stmt.step()) {
+    return static_cast<int>(stmt.getInt64(0));
   }
-  return rows;
+  return 0;
 }
 
-int ChessPuzzleRepository::saveGeneratedPuzzles(
-    int64_t userId, const std::vector<GeneratedPuzzleCandidate> &items) {
-  if (userId <= 0 || items.empty()) {
+int ChessPuzzleRepository::saveBankPuzzles(
+    const std::vector<GeneratedPuzzleCandidate> &items) {
+  if (items.empty()) {
     return 0;
   }
   auto guard = db->lock();
@@ -78,26 +36,31 @@ int ChessPuzzleRepository::saveGeneratedPuzzles(
   }
   int inserted = 0;
   for (const auto &item : items) {
-    SqliteStatement stmt(
-        handle,
-        "INSERT OR IGNORE INTO chess_puzzles "
-        "(user_id, source_game_id, ply, phase, player_color, "
-        "initial_uci_moves, solution_uci, theme_hint, eval_cp, cp_advantage, "
-        "rating) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);");
+    if (!item.motif.empty()) {
+      SqliteStatement dupCheck(handle, "SELECT COUNT(*) FROM chess_puzzle_bank "
+                                       "WHERE category = ? AND motif = ?;");
+      if (dupCheck.isValid()) {
+        dupCheck.bind(1, item.phase);
+        dupCheck.bind(2, item.motif);
+        if (dupCheck.step() && dupCheck.getInt64(0) >= 2) {
+          continue;
+        }
+      }
+    }
+    SqliteStatement stmt(handle, "INSERT OR IGNORE INTO chess_puzzle_bank "
+                                 "(category, motif, player_color, fen, "
+                                 "solution_uci, theme_hint, rating) "
+                                 "VALUES (?, ?, ?, ?, ?, ?, ?);");
     if (!stmt.isValid()) {
       continue;
     }
-    stmt.bind(1, userId);
-    stmt.bind(2, item.sourceGameId);
-    stmt.bind(3, static_cast<int64_t>(item.ply));
-    stmt.bind(4, item.phase);
-    stmt.bind(5, item.playerColor);
-    stmt.bind(6, item.initialUciMoves);
-    stmt.bind(7, item.solutionUci);
-    stmt.bind(8, item.themeHint);
-    stmt.bind(9, static_cast<int64_t>(item.evalCp));
-    stmt.bind(10, static_cast<int64_t>(item.cpAdvantage));
-    stmt.bind(11, static_cast<int64_t>(item.rating));
+    stmt.bind(1, item.phase);
+    stmt.bind(2, item.motif);
+    stmt.bind(3, item.playerColor);
+    stmt.bind(4, item.initialUciMoves);
+    stmt.bind(5, item.solutionUci);
+    stmt.bind(6, item.themeHint);
+    stmt.bind(7, static_cast<int64_t>(item.rating));
     if (stmt.stepResult() == SQLITE_DONE && sqlite3_changes(handle) > 0) {
       inserted += 1;
     }
@@ -106,7 +69,7 @@ int ChessPuzzleRepository::saveGeneratedPuzzles(
 }
 
 nlohmann::json ChessPuzzleRepository::getNextPuzzle(int64_t userId,
-                                                    const std::string &phase,
+                                                    const std::string &category,
                                                     int64_t excludeId) {
   nlohmann::json out = nullptr;
   auto guard = db->lock();
@@ -114,63 +77,68 @@ nlohmann::json ChessPuzzleRepository::getNextPuzzle(int64_t userId,
   if (!handle || userId <= 0) {
     return out;
   }
-  bool filterPhase =
-      (phase == "OPENING" || phase == "MIDDLEGAME" || phase == "ENDGAME");
-  std::string sql =
-      "SELECT id, source_game_id, ply, phase, player_color, "
-      "initial_uci_moves, solution_uci, theme_hint, rating, solved_count, "
-      "failed_count FROM chess_puzzles WHERE user_id = ? AND id != ? ";
-  if (filterPhase) {
-    sql += "AND phase = ? ";
+  std::string lastMotif;
+  if (excludeId > 0) {
+    SqliteStatement mStmt(
+        handle, "SELECT motif FROM chess_puzzle_bank WHERE id = ? LIMIT 1;");
+    if (mStmt.isValid()) {
+      mStmt.bind(1, excludeId);
+      if (mStmt.step()) {
+        lastMotif = mStmt.getText(0);
+      }
+    }
   }
-  sql += "ORDER BY solved_count ASC, failed_count DESC, RANDOM() LIMIT 1;";
+  bool filterCat = (category == "MATE_1" || category == "MATE_2" ||
+                    category == "MATE_3" || category == "WIN_PIECE");
+  std::string sql =
+      "SELECT b.id, b.category, b.player_color, b.fen, b.solution_uci, "
+      "b.theme_hint, b.rating, COALESCE(p.solved_count, 0), "
+      "COALESCE(p.failed_count, 0) "
+      "FROM chess_puzzle_bank b "
+      "LEFT JOIN user_chess_puzzle_progress p "
+      "ON p.puzzle_id = b.id AND p.user_id = ? "
+      "WHERE 1 = 1 ";
+  if (filterCat) {
+    sql += "AND b.category = ? ";
+  }
+  sql += "ORDER BY "
+         "CASE WHEN b.id = ? THEN 1 ELSE 0 END ASC, "
+         "COALESCE(p.solved_count, 0) ASC, "
+         "CASE WHEN b.motif = ? THEN 1 ELSE 0 END ASC, "
+         "COALESCE(p.failed_count, 0) ASC, "
+         "RANDOM() LIMIT 1;";
   SqliteStatement stmt(handle, sql);
   if (!stmt.isValid()) {
     return out;
   }
-  stmt.bind(1, userId);
-  stmt.bind(2, excludeId);
-  if (filterPhase) {
-    stmt.bind(3, phase);
+  int idx = 1;
+  stmt.bind(idx++, userId);
+  if (filterCat) {
+    stmt.bind(idx++, category);
   }
-  if (!stmt.step() && excludeId > 0) {
-    stmt.reset();
-    stmt.bind(1, userId);
-    stmt.bind(2, int64_t{0});
-    if (filterPhase) {
-      stmt.bind(3, phase);
-    }
-    if (!stmt.step()) {
-      return out;
-    }
-  } else if (stmt.getInt64(0) == 0) {
-    return out;
+  stmt.bind(idx++, excludeId);
+  stmt.bind(idx++, lastMotif);
+  if (stmt.step()) {
+    out = {
+        {"id", stmt.getInt64(0)},          {"phase", stmt.getText(1)},
+        {"player_color", stmt.getText(2)}, {"fen", stmt.getText(3)},
+        {"solution_uci", stmt.getText(4)}, {"theme_hint", stmt.getText(5)},
+        {"rating", stmt.getInt64(6)},      {"solved_count", stmt.getInt64(7)},
+        {"failed_count", stmt.getInt64(8)}};
   }
-  out = {{"id", stmt.getInt64(0)},
-         {"source_game_id", stmt.getInt64(1)},
-         {"ply", stmt.getInt64(2)},
-         {"phase", stmt.getText(3)},
-         {"player_color", stmt.getText(4)},
-         {"initial_uci_moves", stmt.getText(5)},
-         {"solution_uci", stmt.getText(6)},
-         {"theme_hint", stmt.getText(7)},
-         {"rating", stmt.getInt64(8)},
-         {"solved_count", stmt.getInt64(9)},
-         {"failed_count", stmt.getInt64(10)}};
   return out;
 }
 
-int ChessPuzzleRepository::getPuzzleRating(int64_t userId, int64_t puzzleId) {
+int ChessPuzzleRepository::getPuzzleRating(int64_t puzzleId) {
   auto guard = db->lock();
   sqlite3 *handle = db->handle();
-  if (!handle || userId <= 0 || puzzleId <= 0) {
+  if (!handle || puzzleId <= 0) {
     return 800;
   }
   SqliteStatement stmt(
-      handle, "SELECT rating FROM chess_puzzles WHERE id = ? AND user_id = ?;");
+      handle, "SELECT rating FROM chess_puzzle_bank WHERE id = ? LIMIT 1;");
   if (stmt.isValid()) {
     stmt.bind(1, puzzleId);
-    stmt.bind(2, userId);
     if (stmt.step()) {
       return static_cast<int>(stmt.getInt64(0));
     }
@@ -185,48 +153,46 @@ bool ChessPuzzleRepository::recordAttempt(int64_t userId, int64_t puzzleId,
   if (!handle || userId <= 0 || puzzleId <= 0) {
     return false;
   }
-  std::string sql =
-      solved ? "UPDATE chess_puzzles SET solved_count = solved_count + 1 "
-               "WHERE id = ? AND user_id = ?;"
-             : "UPDATE chess_puzzles SET failed_count = failed_count + 1 "
-               "WHERE id = ? AND user_id = ?;";
-  SqliteStatement stmt(handle, sql);
-  if (!stmt.isValid()) {
+  SqliteStatement ins(
+      handle,
+      "INSERT OR IGNORE INTO user_chess_puzzle_progress "
+      "(user_id, puzzle_id, solved_count, failed_count) VALUES (?, ?, 0, 0);");
+  if (ins.isValid()) {
+    ins.bind(1, userId);
+    ins.bind(2, puzzleId);
+    ins.stepResult();
+  }
+  std::string sql = solved ? "UPDATE user_chess_puzzle_progress SET "
+                             "solved_count = solved_count + 1, "
+                             "updated_at = CURRENT_TIMESTAMP "
+                             "WHERE user_id = ? AND puzzle_id = ?;"
+                           : "UPDATE user_chess_puzzle_progress SET "
+                             "failed_count = failed_count + 1, "
+                             "updated_at = CURRENT_TIMESTAMP "
+                             "WHERE user_id = ? AND puzzle_id = ?;";
+  SqliteStatement upd(handle, sql);
+  if (!upd.isValid()) {
     return false;
   }
-  stmt.bind(1, puzzleId);
-  stmt.bind(2, userId);
-  return stmt.stepResult() == SQLITE_DONE;
+  upd.bind(1, userId);
+  upd.bind(2, puzzleId);
+  return upd.stepResult() == SQLITE_DONE;
 }
 
-nlohmann::json ChessPuzzleRepository::getSummary(int64_t userId) {
-  nlohmann::json summary = {{"total", 0},
-                            {"opening", 0},
-                            {"middlegame", 0},
-                            {"endgame", 0},
-                            {"solved", 0}};
+int ChessPuzzleRepository::getSolvedCount(int64_t userId) {
   auto guard = db->lock();
   sqlite3 *handle = db->handle();
   if (!handle || userId <= 0) {
-    return summary;
+    return 0;
   }
-  SqliteStatement stmt(
-      handle,
-      "SELECT COUNT(*), "
-      "COALESCE(SUM(CASE WHEN phase = 'OPENING' THEN 1 ELSE 0 END), 0), "
-      "COALESCE(SUM(CASE WHEN phase = 'MIDDLEGAME' THEN 1 ELSE 0 END), 0), "
-      "COALESCE(SUM(CASE WHEN phase = 'ENDGAME' THEN 1 ELSE 0 END), 0), "
-      "COALESCE(SUM(CASE WHEN solved_count > 0 THEN 1 ELSE 0 END), 0) "
-      "FROM chess_puzzles WHERE user_id = ?;");
+  SqliteStatement stmt(handle,
+                       "SELECT COUNT(*) FROM user_chess_puzzle_progress "
+                       "WHERE user_id = ? AND solved_count > 0;");
   if (stmt.isValid()) {
     stmt.bind(1, userId);
     if (stmt.step()) {
-      summary["total"] = stmt.getInt64(0);
-      summary["opening"] = stmt.getInt64(1);
-      summary["middlegame"] = stmt.getInt64(2);
-      summary["endgame"] = stmt.getInt64(3);
-      summary["solved"] = stmt.getInt64(4);
+      return static_cast<int>(stmt.getInt64(0));
     }
   }
-  return summary;
+  return 0;
 }

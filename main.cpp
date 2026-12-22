@@ -78,9 +78,11 @@ int main() {
     ChessPvpController chessPvpController(chessPvpRepo, chessRatingRepo);
     chessPvpController.registerRoutes(*app);
     ChessPuzzleController chessPuzzleController(
-        chessPuzzleRepo, chessPuzzleGenerator, chessRatingRepo);
+        chessPuzzleRepo, chessPuzzleGenerator, chessRatingRepo, chessEngine);
     chessPuzzleController.registerRoutes(*app);
+    chessPuzzleController.startBackgroundSeeder();
     if (!app->start()) {
+      chessPuzzleController.stopBackgroundSeeder();
       std::cerr << "Failed to start Game Server on port " << port << '\n';
       return 1;
     }
@@ -89,6 +91,7 @@ int main() {
     while (running.load() && app->isRunning()) {
       std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
+    chessPuzzleController.stopBackgroundSeeder();
     std::cout << "Game Server stopped successfully" << '\n';
     return 0;
   } catch (const std::exception &e) {

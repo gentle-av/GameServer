@@ -145,26 +145,26 @@ bool DatabaseConnection::initSchema() {
       ");"
       "CREATE INDEX IF NOT EXISTS idx_chess_pvp_matches_users ON "
       "chess_pvp_matches(status, white_user_id, black_user_id, id DESC);"
-      "CREATE TABLE IF NOT EXISTS chess_puzzles ("
+      "CREATE TABLE IF NOT EXISTS chess_puzzle_bank ("
       "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-      "user_id INTEGER NOT NULL, "
-      "source_game_id INTEGER NOT NULL DEFAULT 0, "
-      "ply INTEGER NOT NULL DEFAULT 0, "
-      "phase TEXT NOT NULL DEFAULT 'MIDDLEGAME', "
+      "category TEXT NOT NULL, "
       "player_color TEXT NOT NULL DEFAULT 'w', "
-      "initial_uci_moves TEXT NOT NULL, "
+      "fen TEXT UNIQUE NOT NULL, "
       "solution_uci TEXT NOT NULL, "
       "theme_hint TEXT NOT NULL DEFAULT '', "
-      "eval_cp INTEGER NOT NULL DEFAULT 0, "
-      "cp_advantage INTEGER NOT NULL DEFAULT 0, "
       "rating INTEGER NOT NULL DEFAULT 800, "
+      "created_at DATETIME DEFAULT CURRENT_TIMESTAMP"
+      ");"
+      "CREATE INDEX IF NOT EXISTS idx_chess_puzzle_bank_category ON "
+      "chess_puzzle_bank(category, id);"
+      "CREATE TABLE IF NOT EXISTS user_chess_puzzle_progress ("
+      "user_id INTEGER NOT NULL, "
+      "puzzle_id INTEGER NOT NULL, "
       "solved_count INTEGER NOT NULL DEFAULT 0, "
       "failed_count INTEGER NOT NULL DEFAULT 0, "
-      "created_at DATETIME DEFAULT CURRENT_TIMESTAMP, "
-      "UNIQUE(user_id, source_game_id, ply)"
+      "updated_at DATETIME DEFAULT CURRENT_TIMESTAMP, "
+      "PRIMARY KEY(user_id, puzzle_id)"
       ");"
-      "CREATE INDEX IF NOT EXISTS idx_chess_puzzles_user_phase ON "
-      "chess_puzzles(user_id, phase, solved_count ASC, id DESC);"
       "CREATE TABLE IF NOT EXISTS user_chess_ratings ("
       "user_id INTEGER PRIMARY KEY, "
       "bot_elo INTEGER NOT NULL DEFAULT 800, "
@@ -202,7 +202,15 @@ void DatabaseConnection::migrateSchema() {
       "ALTER TABLE chess_move_logs ADD COLUMN move_points INTEGER NOT NULL "
       "DEFAULT 0;",
       "ALTER TABLE chess_move_logs ADD COLUMN quality TEXT NOT NULL DEFAULT "
-      "'';"};
+      "'';",
+      "DROP TABLE IF EXISTS chess_puzzles;",
+      "ALTER TABLE chess_puzzle_bank ADD COLUMN motif TEXT NOT NULL DEFAULT "
+      "'';",
+      "DELETE FROM user_chess_puzzle_progress WHERE puzzle_id IN ("
+      "SELECT id FROM chess_puzzle_bank WHERE motif = '' OR motif LIKE "
+      "'MATE_%' OR motif LIKE 'WIN_PIECE_%');",
+      "DELETE FROM chess_puzzle_bank WHERE motif = '' OR motif LIKE 'MATE_%' "
+      "OR motif LIKE 'WIN_PIECE_%';"};
   for (const auto &sql : alters) {
     char *errMsg = nullptr;
     sqlite3_exec(db, sql.c_str(), nullptr, nullptr, &errMsg);

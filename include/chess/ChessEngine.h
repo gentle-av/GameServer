@@ -15,7 +15,9 @@ public:
   evaluatePlayerMove(int level, const std::vector<std::string> &movesBefore,
                      const std::string &playerMoveUci);
   ChessAnalysisResult analyzePosition(const std::vector<std::string> &moves,
-                                      int multiPv = 3, int moveTimeMs = 320);
+                                      int multiPv = 3, int moveTimeMs = 320,
+                                      const std::string &fen = "");
+  std::string getFenAfterMoves(const std::vector<std::string> &moves);
   ChessLevelConfig getLevelConfig(int level) const;
 
 private:

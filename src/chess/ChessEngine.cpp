@@ -140,31 +140,6 @@ ChessEngine::evaluatePlayerMove(int level,
           scaledPoints, quality,    beforeOut.bestMove, ""};
 }
 
-ChessAnalysisResult
-ChessEngine::analyzePosition(const std::vector<std::string> &moves, int multiPv,
-                             int moveTimeMs) {
-  std::lock_guard<std::mutex> lock(mutex);
-  const std::string evalBin = ChessLevelProvider::resolveBestAvailableBinary();
-  if (access(evalBin.c_str(), X_OK) != 0) {
-    return {false, {}, "Analysis engine unavailable"};
-  }
-  std::ostringstream posCmd;
-  posCmd << "position startpos";
-  if (!moves.empty()) {
-    posCmd << " moves";
-    for (const auto &m : moves) {
-      if (!UciOutputParser::isValidUciMove(m)) {
-        return {false, {}, "Invalid UCI move: " + m};
-      }
-      posCmd << ' ' << m;
-    }
-  }
-  int clampedPv = std::clamp(multiPv, 1, 5);
-  int clampedTime = std::clamp(moveTimeMs, 80, 2000);
-  auto lines = queryMultiPv(evalBin, posCmd.str(), clampedPv, clampedTime, 20);
-  return {true, lines, ""};
-}
-
 UciSearchOutput
 ChessEngine::querySingleMove(const ChessLevelConfig &cfg,
                              const std::string &positionCmd) const {
@@ -252,4 +227,68 @@ ChessEngine::queryMultiPv(const std::string &binaryPath,
               return a.rank < b.rank;
             });
   return lines;
+}
+
+ChessAnalysisResult
+ChessEngine::analyzePosition(const std::vector<std::string> &moves, int multiPv,
+                             int moveTimeMs, const std::string &fen) {
+  std::lock_guard<std::mutex> lock(mutex);
+  const std::string evalBin = ChessLevelProvider::resolveBestAvailableBinary();
+  if (access(evalBin.c_str(), X_OK) != 0) {
+    return {false, {}, "Analysis engine unavailable"};
+  }
+  std::ostringstream posCmd;
+  if (!fen.empty()) {
+    if (!UciOutputParser::isValidFen(fen)) {
+      return {false, {}, "Invalid FEN string"};
+    }
+    posCmd << "position fen " << fen;
+  } else {
+    posCmd << "position startpos";
+  }
+  if (!moves.empty()) {
+    posCmd << " moves";
+    for (const auto &m : moves) {
+      if (!UciOutputParser::isValidUciMove(m)) {
+        return {false, {}, "Invalid UCI move: " + m};
+      }
+      posCmd << ' ' << m;
+    }
+  }
+  int clampedPv = std::clamp(multiPv, 1, 5);
+  int clampedTime = std::clamp(moveTimeMs, 80, 2000);
+  auto lines = queryMultiPv(evalBin, posCmd.str(), clampedPv, clampedTime, 20);
+  return {true, lines, ""};
+}
+
+std::string
+ChessEngine::getFenAfterMoves(const std::vector<std::string> &moves) {
+  std::lock_guard<std::mutex> lock(mutex);
+  const std::string bin = ChessLevelProvider::resolveBestAvailableBinary();
+  if (access(bin.c_str(), X_OK) != 0) {
+    return "";
+  }
+  std::ostringstream cmds;
+  cmds << "uci\nposition startpos";
+  if (!moves.empty()) {
+    cmds << " moves";
+    for (const auto &m : moves) {
+      if (!UciOutputParser::isValidUciMove(m)) {
+        return "";
+      }
+      cmds << ' ' << m;
+    }
+  }
+  cmds << "\nd\nisready\n";
+  std::string extractedFen;
+  UciProcessRunner::run(bin, cmds.str(), 600,
+                        [&](const std::string &line) -> bool {
+                          if (line.rfind("Fen: ", 0) == 0) {
+                            extractedFen = line.substr(5);
+                          } else if (line == "readyok") {
+                            return false;
+                          }
+                          return true;
+                        });
+  return extractedFen;
 }

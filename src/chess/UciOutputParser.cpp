@@ -24,15 +24,19 @@ bool UciOutputParser::isValidUciMove(const std::string &move) {
 }
 
 bool UciOutputParser::isValidFen(const std::string &fen) {
-  if (fen.empty() || fen.size() > 120) {
+  if (fen.size() < 15 || fen.size() > 100) {
     return false;
   }
+  int slashes = 0;
   for (unsigned char c : fen) {
-    if (c == '\n' || c == '\r' || c == ';' || c == '|' || c == '&') {
+    if (c == '/') {
+      slashes += 1;
+    }
+    if (!std::isalnum(c) && c != '/' && c != ' ' && c != '-') {
       return false;
     }
   }
-  return true;
+  return slashes == 7;
 }
 
 int UciOutputParser::parseScoreFromInfo(const std::string &line,
