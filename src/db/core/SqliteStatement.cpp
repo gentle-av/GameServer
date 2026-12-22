@@ -35,13 +35,6 @@ int SqliteStatement::stepResult() {
   return stmt ? sqlite3_step(stmt) : SQLITE_ERROR;
 }
 
-void SqliteStatement::reset() {
-  if (stmt) {
-    sqlite3_reset(stmt);
-    sqlite3_clear_bindings(stmt);
-  }
-}
-
 int64_t SqliteStatement::getInt64(int col) const {
   return stmt ? sqlite3_column_int64(stmt, col) : 0;
 }

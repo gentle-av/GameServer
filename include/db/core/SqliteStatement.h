@@ -15,7 +15,6 @@ public:
   void bind(int index, int64_t value);
   bool step();
   int stepResult();
-  void reset();
   int64_t getInt64(int col) const;
   std::string getText(int col) const;
 
