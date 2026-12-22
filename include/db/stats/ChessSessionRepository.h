@@ -44,6 +44,9 @@ public:
   int64_t startSession(int64_t userId, int level,
                        const std::string &playerColor);
   bool appendMove(int64_t userId, const ChessMoveLogInput &input);
+  bool undoMoves(int64_t userId, int64_t sessionId, int targetPly,
+                 const std::string &uciMoves, const std::string &sanMoves,
+                 int movesCount);
   ChessHintLogResult logHintRequest(int64_t userId,
                                     const ChessHintLogInput &input);
   bool updateMoveEval(int64_t userId, int64_t sessionId, int ply, int evalCp,

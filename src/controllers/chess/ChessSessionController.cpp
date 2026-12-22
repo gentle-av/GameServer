@@ -16,6 +16,9 @@ void ChessSessionController::registerRoutes(App &app) {
   app.post("/api/chess/session/move", [this](const StringHttpRequest &req) {
     return handleSessionMove(req);
   });
+  app.post("/api/chess/session/undo", [this](const StringHttpRequest &req) {
+    return handleSessionUndo(req);
+  });
   app.post("/api/chess/session/hint", [this](const StringHttpRequest &req) {
     return handleSessionHint(req);
   });
@@ -33,6 +36,31 @@ void ChessSessionController::registerRoutes(App &app) {
   app.get("/api/chess/ratings", [this](const StringHttpRequest &req) {
     return handleGetRatings(req);
   });
+}
+
+StringHttpResponse
+ChessSessionController::handleSessionUndo(const StringHttpRequest &req) {
+  StringHttpResponse resp;
+  try {
+    int64_t userId = std::stoll(req.getParam("auth_user_id", "0"));
+    auto body = nlohmann::json::parse(req.getBodyString());
+    int64_t sessionId = body.value("session_id", int64_t{0});
+    int targetPly = body.value("target_ply", 0);
+    std::string uciMoves = body.value("uci_moves", std::string(""));
+    std::string sanMoves = body.value("san_moves", std::string(""));
+    int movesCount = body.value("moves_count", 0);
+    chessRepo->undoMoves(userId, sessionId, targetPly, uciMoves, sanMoves,
+                         movesCount);
+    nlohmann::json payload = {{"success", true},
+                              {"data", nlohmann::json::object()}};
+    resp.setStatus(200);
+    resp.setJsonContent(payload.dump());
+    return resp;
+  } catch (...) {
+    resp.setStatus(400);
+    resp.setJsonContent(R"({"success":false,"error":"Invalid JSON"})");
+    return resp;
+  }
 }
 
 StringHttpResponse

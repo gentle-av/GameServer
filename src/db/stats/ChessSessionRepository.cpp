@@ -502,3 +502,49 @@ nlohmann::json ChessSessionRepository::getUserChessGames(int64_t userId,
   }
   return list;
 }
+
+bool ChessSessionRepository::undoMoves(int64_t userId, int64_t sessionId,
+                                       int targetPly,
+                                       const std::string &uciMoves,
+                                       const std::string &sanMoves,
+                                       int movesCount) {
+  if (userId <= 0 || sessionId <= 0 || targetPly < 0) {
+    return false;
+  }
+  auto guard = db->lock();
+  sqlite3 *handle = db->handle();
+  if (!handle) {
+    return false;
+  }
+  SqliteStatement delLogs(handle,
+                          "DELETE FROM chess_move_logs "
+                          "WHERE user_id = ? AND session_id = ? AND ply > ?;");
+  if (delLogs.isValid()) {
+    delLogs.bind(1, userId);
+    delLogs.bind(2, sessionId);
+    delLogs.bind(3, static_cast<int64_t>(targetPly));
+    delLogs.stepResult();
+  }
+  SqliteStatement updSess(
+      handle, "UPDATE chess_sessions SET "
+              "uci_moves = ?, "
+              "san_moves = ?, "
+              "moves_count = ?, "
+              "move_score = MAX(0, ("
+              "  SELECT COALESCE(SUM(move_points), 0) FROM chess_move_logs "
+              "  WHERE session_id = ? AND user_id = ? AND is_analysis = 0"
+              ")), "
+              "updated_at = CURRENT_TIMESTAMP "
+              "WHERE id = ? AND user_id = ? AND status = 'ACTIVE';");
+  if (!updSess.isValid()) {
+    return false;
+  }
+  updSess.bind(1, uciMoves);
+  updSess.bind(2, sanMoves);
+  updSess.bind(3, static_cast<int64_t>(movesCount));
+  updSess.bind(4, sessionId);
+  updSess.bind(5, userId);
+  updSess.bind(6, sessionId);
+  updSess.bind(7, userId);
+  return updSess.stepResult() == SQLITE_DONE;
+}
