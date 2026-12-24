@@ -15,7 +15,13 @@ ChessLevelConfig ChessEngine::getLevelConfig(int level) const {
 ChessMoveResult
 ChessEngine::computeBestMove(int level, const std::vector<std::string> &moves,
                              const std::string &fen) {
-  std::lock_guard<std::mutex> lock(mutex);
+  struct RequestGuard {
+    std::atomic<int> &counter;
+    explicit RequestGuard(std::atomic<int> &c) : counter(c) {
+      counter.fetch_add(1, std::memory_order_relaxed);
+    }
+    ~RequestGuard() { counter.fetch_sub(1, std::memory_order_relaxed); }
+  } guard(activePlayerRequests);
   ChessLevelConfig cfg = ChessLevelProvider::getConfig(level);
   if (access(cfg.binaryPath.c_str(), X_OK) != 0) {
     return {false,
@@ -73,7 +79,13 @@ ChessMoveEvalResult
 ChessEngine::evaluatePlayerMove(int level,
                                 const std::vector<std::string> &movesBefore,
                                 const std::string &playerMoveUci) {
-  std::lock_guard<std::mutex> lock(mutex);
+  struct RequestGuard {
+    std::atomic<int> &counter;
+    explicit RequestGuard(std::atomic<int> &c) : counter(c) {
+      counter.fetch_add(1, std::memory_order_relaxed);
+    }
+    ~RequestGuard() { counter.fetch_sub(1, std::memory_order_relaxed); }
+  } guard(activePlayerRequests);
   if (!UciOutputParser::isValidUciMove(playerMoveUci)) {
     return {false, 0, 0, 0, 0, "GOOD", "", "Invalid player UCI move"};
   }
@@ -231,8 +243,22 @@ ChessEngine::queryMultiPv(const std::string &binaryPath,
 
 ChessAnalysisResult
 ChessEngine::analyzePosition(const std::vector<std::string> &moves, int multiPv,
-                             int moveTimeMs, const std::string &fen) {
-  std::lock_guard<std::mutex> lock(mutex);
+                             int moveTimeMs, const std::string &fen,
+                             bool isInteractive) {
+  struct RequestGuard {
+    std::atomic<int> &counter;
+    bool active;
+    RequestGuard(std::atomic<int> &c, bool act) : counter(c), active(act) {
+      if (active) {
+        counter.fetch_add(1, std::memory_order_relaxed);
+      }
+    }
+    ~RequestGuard() {
+      if (active) {
+        counter.fetch_sub(1, std::memory_order_relaxed);
+      }
+    }
+  } guard(activePlayerRequests, isInteractive);
   const std::string evalBin = ChessLevelProvider::resolveBestAvailableBinary();
   if (access(evalBin.c_str(), X_OK) != 0) {
     return {false, {}, "Analysis engine unavailable"};
@@ -263,7 +289,6 @@ ChessEngine::analyzePosition(const std::vector<std::string> &moves, int multiPv,
 
 std::string
 ChessEngine::getFenAfterMoves(const std::vector<std::string> &moves) {
-  std::lock_guard<std::mutex> lock(mutex);
   const std::string bin = ChessLevelProvider::resolveBestAvailableBinary();
   if (access(bin.c_str(), X_OK) != 0) {
     return "";
@@ -291,4 +316,8 @@ ChessEngine::getFenAfterMoves(const std::vector<std::string> &moves) {
                           return true;
                         });
   return extractedFen;
+}
+
+bool ChessEngine::hasActivePlayerRequests() const {
+  return activePlayerRequests.load(std::memory_order_relaxed) > 0;
 }

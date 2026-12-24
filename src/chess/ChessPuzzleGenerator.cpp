@@ -1,10 +1,10 @@
 #include "chess/ChessPuzzleGenerator.h"
 #include <algorithm>
-#include <array>
 #include <cctype>
 #include <chrono>
 #include <random>
 #include <sstream>
+#include <thread>
 #include <utility>
 
 ChessPuzzleGenerator::ChessPuzzleGenerator(std::shared_ptr<ChessEngine> engine)
@@ -57,6 +57,10 @@ std::vector<GeneratedPuzzleCandidate> ChessPuzzleGenerator::mineFromLiveGame(
   std::vector<GeneratedPuzzleCandidate> found;
   int maxPlies = 34;
   while (static_cast<int>(moves.size()) < maxPlies && found.size() < 3) {
+    if (engine->hasActivePlayerRequests()) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(150));
+      continue;
+    }
     bool isWhiteTurn = (moves.size() % 2 == 0);
     bool makeWeak = (isWhiteTurn == whiteBlunders);
     int playLevel = makeWeak ? weakLvlDist(rng) : 22;
@@ -68,7 +72,8 @@ std::vector<GeneratedPuzzleCandidate> ChessPuzzleGenerator::mineFromLiveGame(
     if (!makeWeak) {
       continue;
     }
-    ChessAnalysisResult check = engine->analyzePosition(moves, 2, 165);
+    ChessAnalysisResult check =
+        engine->analyzePosition(moves, 2, 165, "", false);
     if (!check.success || check.lines.empty()) {
       continue;
     }

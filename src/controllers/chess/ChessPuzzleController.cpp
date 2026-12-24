@@ -41,8 +41,12 @@ void ChessPuzzleController::stopBackgroundSeeder() {
 void ChessPuzzleController::seedLoop(std::stop_token stopToken) {
   const std::array<std::string, 4> categories = {"MATE_1", "MATE_2", "MATE_3",
                                                  "WIN_PIECE"};
-  const int targetPerCategory = 40;
+  const int targetPerCategory = 20;
   while (!stopToken.stop_requested()) {
+    if (engine->hasActivePlayerRequests()) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(300));
+      continue;
+    }
     std::string needCategory;
     for (const auto &cat : categories) {
       if (puzzleRepo->countByCategory(cat) < targetPerCategory) {
@@ -56,11 +60,13 @@ void ChessPuzzleController::seedLoop(std::stop_token stopToken) {
       }
       continue;
     }
-    auto batch = generator->generateBatch(needCategory, 2);
+    auto batch = generator->generateBatch(needCategory, 1);
     if (!batch.empty()) {
       puzzleRepo->saveBankPuzzles(batch);
     }
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    for (int i = 0; i < 15 && !stopToken.stop_requested(); ++i) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
   }
 }
 

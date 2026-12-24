@@ -1,7 +1,7 @@
 #pragma once
 
 #include "chess/ChessTypes.h"
-#include <mutex>
+#include <atomic>
 #include <string>
 #include <vector>
 
@@ -16,9 +16,11 @@ public:
                      const std::string &playerMoveUci);
   ChessAnalysisResult analyzePosition(const std::vector<std::string> &moves,
                                       int multiPv = 3, int moveTimeMs = 320,
-                                      const std::string &fen = "");
+                                      const std::string &fen = "",
+                                      bool isInteractive = true);
   std::string getFenAfterMoves(const std::vector<std::string> &moves);
   ChessLevelConfig getLevelConfig(int level) const;
+  bool hasActivePlayerRequests() const;
 
 private:
   UciSearchOutput querySingleMove(const ChessLevelConfig &cfg,
@@ -29,5 +31,5 @@ private:
                                               const std::string &positionCmd,
                                               int multiPv, int moveTimeMs,
                                               int skillLevel = 20) const;
-  mutable std::mutex mutex;
+  mutable std::atomic<int> activePlayerRequests{0};
 };
