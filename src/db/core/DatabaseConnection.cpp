@@ -44,151 +44,109 @@ int64_t DatabaseConnection::lastInsertRowId() const {
 }
 
 bool DatabaseConnection::initSchema() {
-  const char *sql =
-      "CREATE TABLE IF NOT EXISTS users ("
-      "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-      "username TEXT UNIQUE NOT NULL, "
-      "password_hash TEXT NOT NULL, "
-      "salt TEXT NOT NULL, "
-      "created_at DATETIME DEFAULT CURRENT_TIMESTAMP"
-      ");"
-      "CREATE TABLE IF NOT EXISTS games ("
-      "id TEXT PRIMARY KEY, "
-      "title TEXT NOT NULL"
-      ");"
-      "CREATE TABLE IF NOT EXISTS game_stats ("
-      "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-      "user_id INTEGER NOT NULL, "
-      "game_id TEXT NOT NULL, "
-      "score INTEGER NOT NULL DEFAULT 0, "
-      "level INTEGER NOT NULL DEFAULT 1, "
-      "lines INTEGER NOT NULL DEFAULT 0, "
-      "played_at DATETIME DEFAULT CURRENT_TIMESTAMP, "
-      "FOREIGN KEY(game_id) REFERENCES games(id)"
-      ");"
-      "CREATE INDEX IF NOT EXISTS idx_game_stats_user_game ON "
-      "game_stats(user_id, game_id);"
-      "CREATE INDEX IF NOT EXISTS idx_game_stats_game_score ON "
-      "game_stats(game_id, score DESC);"
-      "CREATE TABLE IF NOT EXISTS chess_games ("
-      "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-      "user_id INTEGER NOT NULL, "
-      "level INTEGER NOT NULL DEFAULT 1, "
-      "player_color TEXT NOT NULL DEFAULT 'w', "
-      "result TEXT NOT NULL, "
-      "score INTEGER NOT NULL DEFAULT 0, "
-      "moves_count INTEGER NOT NULL DEFAULT 0, "
-      "uci_moves TEXT NOT NULL, "
-      "san_moves TEXT NOT NULL, "
-      "played_at DATETIME DEFAULT CURRENT_TIMESTAMP"
-      ");"
-      "CREATE INDEX IF NOT EXISTS idx_chess_games_user ON "
-      "chess_games(user_id, id DESC);"
-      "CREATE TABLE IF NOT EXISTS chess_sessions ("
-      "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-      "user_id INTEGER NOT NULL, "
-      "level INTEGER NOT NULL DEFAULT 1, "
-      "player_color TEXT NOT NULL DEFAULT 'w', "
-      "status TEXT NOT NULL DEFAULT 'ACTIVE', "
-      "moves_count INTEGER NOT NULL DEFAULT 0, "
-      "uci_moves TEXT NOT NULL DEFAULT '', "
-      "san_moves TEXT NOT NULL DEFAULT '', "
-      "move_score INTEGER NOT NULL DEFAULT 0, "
-      "total_think_ms INTEGER NOT NULL DEFAULT 0, "
-      "analysis_moves INTEGER NOT NULL DEFAULT 0, "
-      "hints_used INTEGER NOT NULL DEFAULT 0, "
-      "started_at DATETIME DEFAULT CURRENT_TIMESTAMP, "
-      "updated_at DATETIME DEFAULT CURRENT_TIMESTAMP"
-      ");"
-      "CREATE INDEX IF NOT EXISTS idx_chess_sessions_user_status ON "
-      "chess_sessions(user_id, status, id DESC);"
-      "CREATE TABLE IF NOT EXISTS chess_move_logs ("
-      "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-      "session_id INTEGER NOT NULL, "
-      "user_id INTEGER NOT NULL, "
-      "ply INTEGER NOT NULL DEFAULT 0, "
-      "side TEXT NOT NULL DEFAULT 'w', "
-      "uci TEXT NOT NULL, "
-      "san TEXT NOT NULL, "
-      "think_time_ms INTEGER NOT NULL DEFAULT 0, "
-      "is_analysis INTEGER NOT NULL DEFAULT 0, "
-      "hint_used INTEGER NOT NULL DEFAULT 0, "
-      "eval_cp INTEGER NOT NULL DEFAULT 0, "
-      "cp_loss INTEGER NOT NULL DEFAULT 0, "
-      "move_points INTEGER NOT NULL DEFAULT 0, "
-      "quality TEXT NOT NULL DEFAULT '', "
-      "created_at DATETIME DEFAULT CURRENT_TIMESTAMP"
-      ");"
-      "CREATE INDEX IF NOT EXISTS idx_chess_move_logs_user ON "
-      "chess_move_logs(user_id, session_id);"
-      "CREATE TABLE IF NOT EXISTS chess_pvp_challenges ("
-      "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-      "from_user_id INTEGER NOT NULL, "
-      "to_user_id INTEGER NOT NULL, "
-      "challenger_color TEXT NOT NULL DEFAULT 'w', "
-      "status TEXT NOT NULL DEFAULT 'PENDING', "
-      "created_at DATETIME DEFAULT CURRENT_TIMESTAMP"
-      ");"
-      "CREATE INDEX IF NOT EXISTS idx_chess_pvp_challenges_to ON "
-      "chess_pvp_challenges(to_user_id, status, id DESC);"
-      "CREATE TABLE IF NOT EXISTS chess_pvp_matches ("
-      "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-      "white_user_id INTEGER NOT NULL, "
-      "black_user_id INTEGER NOT NULL, "
-      "uci_moves TEXT NOT NULL DEFAULT '', "
-      "san_moves TEXT NOT NULL DEFAULT '', "
-      "turn TEXT NOT NULL DEFAULT 'w', "
-      "status TEXT NOT NULL DEFAULT 'ACTIVE', "
-      "winner_color TEXT NOT NULL DEFAULT '', "
-      "created_at DATETIME DEFAULT CURRENT_TIMESTAMP, "
-      "updated_at DATETIME DEFAULT CURRENT_TIMESTAMP"
-      ");"
-      "CREATE INDEX IF NOT EXISTS idx_chess_pvp_matches_users ON "
-      "chess_pvp_matches(status, white_user_id, black_user_id, id DESC);"
-      "CREATE TABLE IF NOT EXISTS chess_puzzle_bank ("
-      "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-      "category TEXT NOT NULL, "
-      "player_color TEXT NOT NULL DEFAULT 'w', "
-      "fen TEXT UNIQUE NOT NULL, "
-      "solution_uci TEXT NOT NULL, "
-      "theme_hint TEXT NOT NULL DEFAULT '', "
-      "rating INTEGER NOT NULL DEFAULT 800, "
-      "created_at DATETIME DEFAULT CURRENT_TIMESTAMP"
-      ");"
-      "CREATE INDEX IF NOT EXISTS idx_chess_puzzle_bank_category ON "
-      "chess_puzzle_bank(category, id);"
-      "CREATE TABLE IF NOT EXISTS user_chess_puzzle_progress ("
-      "user_id INTEGER NOT NULL, "
-      "puzzle_id INTEGER NOT NULL, "
-      "solved_count INTEGER NOT NULL DEFAULT 0, "
-      "failed_count INTEGER NOT NULL DEFAULT 0, "
-      "updated_at DATETIME DEFAULT CURRENT_TIMESTAMP, "
-      "PRIMARY KEY(user_id, puzzle_id)"
-      ");"
-      "CREATE TABLE IF NOT EXISTS user_chess_ratings ("
-      "user_id INTEGER PRIMARY KEY, "
-      "bot_elo INTEGER NOT NULL DEFAULT 800, "
-      "pvp_elo INTEGER NOT NULL DEFAULT 800, "
-      "puzzle_elo INTEGER NOT NULL DEFAULT 800, "
-      "updated_at DATETIME DEFAULT CURRENT_TIMESTAMP"
-      ");"
-      "CREATE TABLE IF NOT EXISTS chess_hint_logs ("
-      "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-      "session_id INTEGER NOT NULL, "
-      "user_id INTEGER NOT NULL, "
-      "ply INTEGER NOT NULL DEFAULT 0, "
-      "side TEXT NOT NULL DEFAULT 'w', "
-      "advice TEXT NOT NULL DEFAULT '', "
-      "created_at DATETIME DEFAULT CURRENT_TIMESTAMP"
-      ");"
-      "CREATE INDEX IF NOT EXISTS idx_chess_hint_logs_session ON "
-      "chess_hint_logs(user_id, session_id);";
+  const char *sql = R"SQL(
+  PRAGMA foreign_keys = ON;
+  CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  salt TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE TABLE IF NOT EXISTS games (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS game_stats (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  game_id TEXT NOT NULL,
+  score INTEGER NOT NULL DEFAULT 0,
+  level INTEGER NOT NULL DEFAULT 1,
+  lines INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (game_id) REFERENCES games(id) ON DELETE CASCADE
+  );
+  CREATE TABLE IF NOT EXISTS chess_sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  mode TEXT NOT NULL DEFAULT 'ai',
+  level INTEGER NOT NULL DEFAULT 1,
+  player_color TEXT NOT NULL DEFAULT 'white',
+  fen TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'active',
+  result TEXT NOT NULL DEFAULT '',
+  moves_count INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE TABLE IF NOT EXISTS chess_move_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id INTEGER NOT NULL,
+  move_number INTEGER NOT NULL,
+  san TEXT NOT NULL,
+  uci TEXT NOT NULL,
+  fen_after TEXT NOT NULL DEFAULT '',
+  think_ms INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (session_id) REFERENCES chess_sessions(id) ON DELETE CASCADE
+  );
+  CREATE TABLE IF NOT EXISTS chess_ratings (
+  user_id INTEGER PRIMARY KEY,
+  rating INTEGER NOT NULL DEFAULT 1200,
+  games_played INTEGER NOT NULL DEFAULT 0,
+  wins INTEGER NOT NULL DEFAULT 0,
+  losses INTEGER NOT NULL DEFAULT 0,
+  draws INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE TABLE IF NOT EXISTS go_sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  board_size INTEGER NOT NULL DEFAULT 9,
+  level INTEGER NOT NULL DEFAULT 3,
+  komi REAL NOT NULL DEFAULT 6.5,
+  player_color TEXT NOT NULL DEFAULT 'black',
+  two_players INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'active',
+  winner TEXT NOT NULL DEFAULT '',
+  score_text TEXT NOT NULL DEFAULT '',
+  black_captures INTEGER NOT NULL DEFAULT 0,
+  white_captures INTEGER NOT NULL DEFAULT 0,
+  moves_count INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE TABLE IF NOT EXISTS go_move_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id INTEGER NOT NULL,
+  move_number INTEGER NOT NULL,
+  color TEXT NOT NULL,
+  vertex TEXT NOT NULL,
+  captured_count INTEGER NOT NULL DEFAULT 0,
+  think_ms INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (session_id) REFERENCES go_sessions(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_game_stats_game_score ON game_stats(game_id, score DESC);
+  CREATE INDEX IF NOT EXISTS idx_chess_sessions_user ON chess_sessions(user_id, updated_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_chess_moves_session ON chess_move_logs(session_id, move_number ASC);
+  CREATE INDEX IF NOT EXISTS idx_go_sessions_user ON go_sessions(user_id, updated_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_go_moves_session ON go_move_logs(session_id, move_number ASC);
+  )SQL";
   char *errMsg = nullptr;
   int rc = sqlite3_exec(db, sql, nullptr, nullptr, &errMsg);
-  if (errMsg) {
-    sqlite3_free(errMsg);
+  if (rc != SQLITE_OK) {
+    if (errMsg != nullptr) {
+      sqlite3_free(errMsg);
+    }
+    return false;
   }
-  return rc == SQLITE_OK;
+  return true;
 }
 
 void DatabaseConnection::migrateSchema() {

@@ -16,6 +16,7 @@
 #include "db/stats/ChessRatingRepository.h"
 #include "db/stats/ChessSessionRepository.h"
 #include "db/stats/GameStatsRepository.h"
+#include "db/stats/GoSessionRepository.h"
 #include "go/GoEngine.h"
 #include <atomic>
 #include <chrono>
@@ -59,6 +60,7 @@ int main() {
         std::make_shared<ChessPuzzleRepository>(dbConnection);
     auto chessRatingRepo =
         std::make_shared<ChessRatingRepository>(dbConnection);
+    auto goSessionRepo = std::make_shared<GoSessionRepository>(dbConnection);
     auto chessEngine = std::make_shared<ChessEngine>();
     auto chessPuzzleGenerator =
         std::make_shared<ChessPuzzleGenerator>(chessEngine);
@@ -87,7 +89,7 @@ int main() {
     DungeonAudioController dungeonAudioController(staticDir + "/media/levels");
     dungeonAudioController.registerRoutes(*app);
     auto goEngine = std::make_shared<GoEngine>();
-    auto goController = std::make_shared<GoController>(goEngine);
+    auto goController = std::make_shared<GoController>(goEngine, goSessionRepo);
     goController->registerRoutes(*app);
     if (!app->start()) {
       chessPuzzleController.stopBackgroundSeeder();

@@ -92,10 +92,8 @@ target_link_libraries(GameServerControllers
 )
 
 add_executable(GameServer "${CMAKE_CURRENT_SOURCE_DIR}/main.cpp")
-target_include_directories(GameServer
-  PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/include"
-)
+target_compile_options(GameServer PRIVATE -fsanitize=address -fno-omit-frame-pointer)
+target_link_options(GameServer PRIVATE -fsanitize=address)
 target_link_libraries(GameServer
   PRIVATE
     GameServerControllers

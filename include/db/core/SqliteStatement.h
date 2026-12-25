@@ -13,9 +13,11 @@ public:
   bool isValid() const;
   void bind(int index, const std::string &value);
   void bind(int index, int64_t value);
+  void bind(int index, double value);
   bool step();
   int stepResult();
   int64_t getInt64(int col) const;
+  double getDouble(int col) const;
   std::string getText(int col) const;
 
 private:

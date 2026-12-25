@@ -27,6 +27,12 @@ void SqliteStatement::bind(int index, int64_t value) {
   }
 }
 
+void SqliteStatement::bind(int index, double value) {
+  if (stmt) {
+    sqlite3_bind_double(stmt, index, value);
+  }
+}
+
 bool SqliteStatement::step() {
   return stmt && sqlite3_step(stmt) == SQLITE_ROW;
 }
@@ -37,6 +43,10 @@ int SqliteStatement::stepResult() {
 
 int64_t SqliteStatement::getInt64(int col) const {
   return stmt ? sqlite3_column_int64(stmt, col) : 0;
+}
+
+double SqliteStatement::getDouble(int col) const {
+  return stmt ? sqlite3_column_double(stmt, col) : 0.0;
 }
 
 std::string SqliteStatement::getText(int col) const {
