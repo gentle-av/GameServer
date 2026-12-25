@@ -6,6 +6,8 @@
 #include "controllers/chess/ChessPuzzleController.h"
 #include "controllers/chess/ChessPvpController.h"
 #include "controllers/chess/ChessSessionController.h"
+#include "controllers/dungeon/DungeonAudioController.h"
+#include "controllers/go/GoController.h"
 #include "controllers/stats/StatsController.h"
 #include "db/auth/UserRepository.h"
 #include "db/core/DatabaseConnection.h"
@@ -14,6 +16,7 @@
 #include "db/stats/ChessRatingRepository.h"
 #include "db/stats/ChessSessionRepository.h"
 #include "db/stats/GameStatsRepository.h"
+#include "go/GoEngine.h"
 #include <atomic>
 #include <chrono>
 #include <csignal>
@@ -81,6 +84,11 @@ int main() {
         chessPuzzleRepo, chessPuzzleGenerator, chessRatingRepo, chessEngine);
     chessPuzzleController.registerRoutes(*app);
     chessPuzzleController.startBackgroundSeeder();
+    DungeonAudioController dungeonAudioController(staticDir + "/media/levels");
+    dungeonAudioController.registerRoutes(*app);
+    auto goEngine = std::make_shared<GoEngine>();
+    auto goController = std::make_shared<GoController>(goEngine);
+    goController->registerRoutes(*app);
     if (!app->start()) {
       chessPuzzleController.stopBackgroundSeeder();
       std::cerr << "Failed to start Game Server on port " << port << '\n';

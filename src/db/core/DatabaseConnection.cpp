@@ -222,11 +222,8 @@ void DatabaseConnection::migrateSchema() {
 
 void DatabaseConnection::seedGames() {
   const std::vector<std::pair<std::string, std::string>> games = {
-      {"snake", "Змейка"},
-      {"tetris", "Тетрис"},
-      {"dungeon", "Подземелье"},
-      {"arrows", "Стрелки"},
-      {"chess", "Шахматы"}};
+      {"snake", "Змейка"},   {"tetris", "Тетрис"}, {"dungeon", "Подземелье"},
+      {"arrows", "Стрелки"}, {"chess", "Шахматы"}, {"go", "Го"}};
   for (const auto &[id, title] : games) {
     SqliteStatement stmt(
         db, "INSERT OR IGNORE INTO games (id, title) VALUES (?, ?);");

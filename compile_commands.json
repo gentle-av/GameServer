@@ -1,55 +1,157 @@
 [
 {
   "directory": "/home/avr/code/projects/cpp/build/GameServer",
-  "command": "/usr/bin/c++ -DGameServerDb_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIC -o CMakeFiles/GameServerDb.dir/src/db/SqliteStatement.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/db/SqliteStatement.cpp",
-  "file": "/home/avr/code/projects/cpp/source/GameServer/src/db/SqliteStatement.cpp",
-  "output": "CMakeFiles/GameServerDb.dir/src/db/SqliteStatement.cpp.o"
+  "command": "/usr/bin/c++ -DGameServerDb_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server -std=gnu++23 -fPIC -o CMakeFiles/GameServerDb.dir/src/db/auth/PasswordHasher.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/db/auth/PasswordHasher.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/db/auth/PasswordHasher.cpp",
+  "output": "CMakeFiles/GameServerDb.dir/src/db/auth/PasswordHasher.cpp.o"
 },
 {
   "directory": "/home/avr/code/projects/cpp/build/GameServer",
-  "command": "/usr/bin/c++ -DGameServerDb_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIC -o CMakeFiles/GameServerDb.dir/src/db/UserDatabase.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/db/UserDatabase.cpp",
-  "file": "/home/avr/code/projects/cpp/source/GameServer/src/db/UserDatabase.cpp",
-  "output": "CMakeFiles/GameServerDb.dir/src/db/UserDatabase.cpp.o"
+  "command": "/usr/bin/c++ -DGameServerDb_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server -std=gnu++23 -fPIC -o CMakeFiles/GameServerDb.dir/src/db/auth/UserRepository.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/db/auth/UserRepository.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/db/auth/UserRepository.cpp",
+  "output": "CMakeFiles/GameServerDb.dir/src/db/auth/UserRepository.cpp.o"
 },
 {
   "directory": "/home/avr/code/projects/cpp/build/GameServer",
-  "command": "/usr/bin/c++ -DGameServerDb_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIC -o CMakeFiles/GameServerDb.dir/src/db/StatsDatabase.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/db/StatsDatabase.cpp",
-  "file": "/home/avr/code/projects/cpp/source/GameServer/src/db/StatsDatabase.cpp",
-  "output": "CMakeFiles/GameServerDb.dir/src/db/StatsDatabase.cpp.o"
+  "command": "/usr/bin/c++ -DGameServerDb_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server -std=gnu++23 -fPIC -o CMakeFiles/GameServerDb.dir/src/db/core/DatabaseConnection.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/db/core/DatabaseConnection.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/db/core/DatabaseConnection.cpp",
+  "output": "CMakeFiles/GameServerDb.dir/src/db/core/DatabaseConnection.cpp.o"
 },
 {
   "directory": "/home/avr/code/projects/cpp/build/GameServer",
-  "command": "/usr/bin/c++ -DGameServerChess_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIC -o CMakeFiles/GameServerChess.dir/src/chess/ChessEngine.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/chess/ChessEngine.cpp",
+  "command": "/usr/bin/c++ -DGameServerDb_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server -std=gnu++23 -fPIC -o CMakeFiles/GameServerDb.dir/src/db/core/SqliteStatement.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/db/core/SqliteStatement.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/db/core/SqliteStatement.cpp",
+  "output": "CMakeFiles/GameServerDb.dir/src/db/core/SqliteStatement.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerDb_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server -std=gnu++23 -fPIC -o CMakeFiles/GameServerDb.dir/src/db/stats/ChessPuzzleRepository.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/db/stats/ChessPuzzleRepository.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/db/stats/ChessPuzzleRepository.cpp",
+  "output": "CMakeFiles/GameServerDb.dir/src/db/stats/ChessPuzzleRepository.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerDb_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server -std=gnu++23 -fPIC -o CMakeFiles/GameServerDb.dir/src/db/stats/ChessPvpRepository.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/db/stats/ChessPvpRepository.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/db/stats/ChessPvpRepository.cpp",
+  "output": "CMakeFiles/GameServerDb.dir/src/db/stats/ChessPvpRepository.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerDb_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server -std=gnu++23 -fPIC -o CMakeFiles/GameServerDb.dir/src/db/stats/ChessRatingRepository.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/db/stats/ChessRatingRepository.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/db/stats/ChessRatingRepository.cpp",
+  "output": "CMakeFiles/GameServerDb.dir/src/db/stats/ChessRatingRepository.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerDb_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server -std=gnu++23 -fPIC -o CMakeFiles/GameServerDb.dir/src/db/stats/ChessSessionRepository.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/db/stats/ChessSessionRepository.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/db/stats/ChessSessionRepository.cpp",
+  "output": "CMakeFiles/GameServerDb.dir/src/db/stats/ChessSessionRepository.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerDb_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server -std=gnu++23 -fPIC -o CMakeFiles/GameServerDb.dir/src/db/stats/GameStatsRepository.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/db/stats/GameStatsRepository.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/db/stats/GameStatsRepository.cpp",
+  "output": "CMakeFiles/GameServerDb.dir/src/db/stats/GameStatsRepository.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerChess_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -std=gnu++23 -fPIC -o CMakeFiles/GameServerChess.dir/src/chess/ChessEngine.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/chess/ChessEngine.cpp",
   "file": "/home/avr/code/projects/cpp/source/GameServer/src/chess/ChessEngine.cpp",
   "output": "CMakeFiles/GameServerChess.dir/src/chess/ChessEngine.cpp.o"
 },
 {
   "directory": "/home/avr/code/projects/cpp/build/GameServer",
-  "command": "/usr/bin/c++ -DGameServerControllers_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIC -o CMakeFiles/GameServerControllers.dir/src/controllers/PresenceController.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/controllers/PresenceController.cpp",
-  "file": "/home/avr/code/projects/cpp/source/GameServer/src/controllers/PresenceController.cpp",
-  "output": "CMakeFiles/GameServerControllers.dir/src/controllers/PresenceController.cpp.o"
+  "command": "/usr/bin/c++ -DGameServerChess_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -std=gnu++23 -fPIC -o CMakeFiles/GameServerChess.dir/src/chess/ChessLevelProvider.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/chess/ChessLevelProvider.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/chess/ChessLevelProvider.cpp",
+  "output": "CMakeFiles/GameServerChess.dir/src/chess/ChessLevelProvider.cpp.o"
 },
 {
   "directory": "/home/avr/code/projects/cpp/build/GameServer",
-  "command": "/usr/bin/c++ -DGameServerControllers_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIC -o CMakeFiles/GameServerControllers.dir/src/controllers/AuthController.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/controllers/AuthController.cpp",
-  "file": "/home/avr/code/projects/cpp/source/GameServer/src/controllers/AuthController.cpp",
-  "output": "CMakeFiles/GameServerControllers.dir/src/controllers/AuthController.cpp.o"
+  "command": "/usr/bin/c++ -DGameServerChess_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -std=gnu++23 -fPIC -o CMakeFiles/GameServerChess.dir/src/chess/ChessPuzzleGenerator.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/chess/ChessPuzzleGenerator.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/chess/ChessPuzzleGenerator.cpp",
+  "output": "CMakeFiles/GameServerChess.dir/src/chess/ChessPuzzleGenerator.cpp.o"
 },
 {
   "directory": "/home/avr/code/projects/cpp/build/GameServer",
-  "command": "/usr/bin/c++ -DGameServerControllers_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIC -o CMakeFiles/GameServerControllers.dir/src/controllers/StatsController.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/controllers/StatsController.cpp",
-  "file": "/home/avr/code/projects/cpp/source/GameServer/src/controllers/StatsController.cpp",
-  "output": "CMakeFiles/GameServerControllers.dir/src/controllers/StatsController.cpp.o"
+  "command": "/usr/bin/c++ -DGameServerChess_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -std=gnu++23 -fPIC -o CMakeFiles/GameServerChess.dir/src/chess/UciOutputParser.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/chess/UciOutputParser.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/chess/UciOutputParser.cpp",
+  "output": "CMakeFiles/GameServerChess.dir/src/chess/UciOutputParser.cpp.o"
 },
 {
   "directory": "/home/avr/code/projects/cpp/build/GameServer",
-  "command": "/usr/bin/c++ -DGameServerControllers_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIC -o CMakeFiles/GameServerControllers.dir/src/controllers/ChessController.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/controllers/ChessController.cpp",
-  "file": "/home/avr/code/projects/cpp/source/GameServer/src/controllers/ChessController.cpp",
-  "output": "CMakeFiles/GameServerControllers.dir/src/controllers/ChessController.cpp.o"
+  "command": "/usr/bin/c++ -DGameServerChess_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -std=gnu++23 -fPIC -o CMakeFiles/GameServerChess.dir/src/chess/UciProcessRunner.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/chess/UciProcessRunner.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/chess/UciProcessRunner.cpp",
+  "output": "CMakeFiles/GameServerChess.dir/src/chess/UciProcessRunner.cpp.o"
 },
 {
   "directory": "/home/avr/code/projects/cpp/build/GameServer",
-  "command": "/usr/bin/c++  -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server  -fsanitize=address -fno-omit-frame-pointer -O2 -DNDEBUG -std=gnu++23 -fPIE -o CMakeFiles/GameServer.dir/main.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/main.cpp",
+  "command": "/usr/bin/c++ -DGameServerGo_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -std=gnu++23 -fPIC -o CMakeFiles/GameServerGo.dir/src/go/GoEngine.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/go/GoEngine.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/go/GoEngine.cpp",
+  "output": "CMakeFiles/GameServerGo.dir/src/go/GoEngine.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerGo_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -std=gnu++23 -fPIC -o CMakeFiles/GameServerGo.dir/src/go/GoProcessRunner.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/go/GoProcessRunner.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/go/GoProcessRunner.cpp",
+  "output": "CMakeFiles/GameServerGo.dir/src/go/GoProcessRunner.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerControllers_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server -std=gnu++23 -fPIC -o CMakeFiles/GameServerControllers.dir/src/controllers/auth/AuthController.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/controllers/auth/AuthController.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/controllers/auth/AuthController.cpp",
+  "output": "CMakeFiles/GameServerControllers.dir/src/controllers/auth/AuthController.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerControllers_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server -std=gnu++23 -fPIC -o CMakeFiles/GameServerControllers.dir/src/controllers/auth/PresenceController.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/controllers/auth/PresenceController.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/controllers/auth/PresenceController.cpp",
+  "output": "CMakeFiles/GameServerControllers.dir/src/controllers/auth/PresenceController.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerControllers_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server -std=gnu++23 -fPIC -o CMakeFiles/GameServerControllers.dir/src/controllers/chess/ChessEngineController.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/controllers/chess/ChessEngineController.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/controllers/chess/ChessEngineController.cpp",
+  "output": "CMakeFiles/GameServerControllers.dir/src/controllers/chess/ChessEngineController.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerControllers_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server -std=gnu++23 -fPIC -o CMakeFiles/GameServerControllers.dir/src/controllers/chess/ChessPuzzleController.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/controllers/chess/ChessPuzzleController.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/controllers/chess/ChessPuzzleController.cpp",
+  "output": "CMakeFiles/GameServerControllers.dir/src/controllers/chess/ChessPuzzleController.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerControllers_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server -std=gnu++23 -fPIC -o CMakeFiles/GameServerControllers.dir/src/controllers/chess/ChessPvpController.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/controllers/chess/ChessPvpController.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/controllers/chess/ChessPvpController.cpp",
+  "output": "CMakeFiles/GameServerControllers.dir/src/controllers/chess/ChessPvpController.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerControllers_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server -std=gnu++23 -fPIC -o CMakeFiles/GameServerControllers.dir/src/controllers/chess/ChessSessionController.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/controllers/chess/ChessSessionController.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/controllers/chess/ChessSessionController.cpp",
+  "output": "CMakeFiles/GameServerControllers.dir/src/controllers/chess/ChessSessionController.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerControllers_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server -std=gnu++23 -fPIC -o CMakeFiles/GameServerControllers.dir/src/controllers/dungeon/DungeonAudioController.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/controllers/dungeon/DungeonAudioController.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/controllers/dungeon/DungeonAudioController.cpp",
+  "output": "CMakeFiles/GameServerControllers.dir/src/controllers/dungeon/DungeonAudioController.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerControllers_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server -std=gnu++23 -fPIC -o CMakeFiles/GameServerControllers.dir/src/controllers/go/GoController.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/controllers/go/GoController.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/controllers/go/GoController.cpp",
+  "output": "CMakeFiles/GameServerControllers.dir/src/controllers/go/GoController.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++ -DGameServerControllers_EXPORTS -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server -std=gnu++23 -fPIC -o CMakeFiles/GameServerControllers.dir/src/controllers/stats/StatsController.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/src/controllers/stats/StatsController.cpp",
+  "file": "/home/avr/code/projects/cpp/source/GameServer/src/controllers/stats/StatsController.cpp",
+  "output": "CMakeFiles/GameServerControllers.dir/src/controllers/stats/StatsController.cpp.o"
+},
+{
+  "directory": "/home/avr/code/projects/cpp/build/GameServer",
+  "command": "/usr/bin/c++  -I/home/avr/code/projects/cpp/source/GameServer/include -I/home/avr/.local/include -I/home/avr/.local/include/html-server -std=gnu++23 -o CMakeFiles/GameServer.dir/main.cpp.o -c /home/avr/code/projects/cpp/source/GameServer/main.cpp",
   "file": "/home/avr/code/projects/cpp/source/GameServer/main.cpp",
   "output": "CMakeFiles/GameServer.dir/main.cpp.o"
 }
